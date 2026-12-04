@@ -1,0 +1,65 @@
+# FileBop — Official Technology Stack (`TECH_STACK.md`)
+
+> **Status:** Official baseline for FileBop (`filebop.omarbadr.tech`).  
+> **Core Rule:** Vanilla TypeScript + Vite + UnoCSS + Canvas API + `pdf-lib` + PDF.js + Cloudflare Pages. Do **not** introduce React, Vue, Svelte, Preact, Astro, Next.js, or any other frontend framework.
+
+---
+
+## 1. Official Technology Stack
+
+| Layer | Technology | Responsibility |
+|---|---|---|
+| **Language** | TypeScript (strict mode) | Application logic, processing pipelines, and type safety |
+| **Build Tool & Routing** | Vite (Multi-Page App / static routes) | Dev server, per-tool static HTML entry points, production bundling, content-hashed assets |
+| **Frontend UI** | Vanilla TypeScript + Semantic HTML | Modular UI components, accessible controls, keyboard interactions — zero frontend framework |
+| **Styling** | UnoCSS + custom CSS tokens (`tokens.css`) | Utility-first responsive layout paired with `BRAND.md` light/dark CSS variables |
+| **Typography** | Self-hosted WOFF2 (`@fontsource-variable/*`) | `Bricolage Grotesque`, `Figtree`, `JetBrains Mono` bundled locally (zero Google Fonts requests) |
+| **File Handling** | Browser File API + `Blob` / Object URLs | Local file selection, drag-and-drop, previews, and client-side downloads |
+| **Image Processing** | HTML5 Canvas API + `createImageBitmap` | Crop, resize, rotate, flip, JPEG/PNG/WebP conversion, and lossy quality control |
+| **PDF Editing** | `pdf-lib` *(fallback: `@cantoo/pdf-lib`)* | Merge, split, reorder, rotate, delete pages, and images-to-PDF |
+| **PDF Rendering** | `pdfjs-dist` (PDF.js) + self-hosted assets | Page previews, thumbnails, PDF-to-image export, with local worker, `cmaps/`, and `standard_fonts/` |
+| **ZIP Packaging** | `fflate` (~8 KB gzipped, zero deps) | Client-side ZIP bundling for multi-file PDF/image exports |
+| **Hosting & CDN** | Cloudflare Pages | Static hosting, GitHub auto-deployments, preview branches, custom domain (`filebop.omarbadr.tech`) |
+
+---
+
+## 2. Optional / Deferred Dependencies (Post-MVP Only)
+
+These are **not** installed in Phase 1–4 and require a dedicated technical spike (compatibility, bundle size, licensing, and device memory testing) before adoption:
+
+- **HEIC / HEIF decoding:** A verified `libheif`-based WASM package loaded strictly on demand (never via implicit server upload).
+- **AVIF encoding/decoding:** Deferred until a verified browser/codec path exists.
+- **PDF raster downsampling / optimization:** Experimental pipeline; never claim `pdf-lib` alone compresses PDFs.
+
+---
+
+## 3. Technologies Explicitly Excluded (Do NOT Introduce)
+
+Do **not** add any of the following for the MVP:
+
+- **Frontend frameworks:** React, Vue, Svelte, Preact, Solid, Angular, Astro, Next.js, Nuxt, SvelteKit.
+- **Animation / scroll libraries:** Lenis, `anime.js`, GSAP, Framer Motion (use native scrolling + CSS transitions honoring `prefers-reduced-motion`).
+- **Backend / server runtimes:** Node.js/Express API, Cloudflare Workers (for FileBop), VPS, or dedicated servers.
+- **Databases & remote storage:** PostgreSQL, SQLite/D1, Supabase, Firebase, Cloudflare R2, KV, Queues, or AWS S3.
+- **Auth & tracking:** User accounts, login flows, OAuth, third-party analytics, or ad scripts.
+- **Third-party font CDNs:** Google Fonts or external font hosts.
+
+---
+
+## 4. Performance & Bundle Budgets
+
+| Asset Class | Target | Notes |
+|---|---|---|
+| **Initial app shell** | `≤ 500 KB` gzipped | Excludes lazy-loaded PDF/codec libraries |
+| **PDF engines (`pdf-lib`, `pdfjs-dist`)** | Lazy-loaded on demand | Never loaded on image-only tool pages or homepage |
+| **Per-asset file size** | `< 25 MiB` | Hard Cloudflare Pages per-asset deployment limit |
+| **Service Worker / PWA** | Deferred | Avoids stale-cache failure modes in initial release |
+
+---
+
+## 5. Change-Control Policy
+
+Before introducing **any** new library, build tool, framework, or infrastructure service, document:
+1. **Why it is necessary** and what concrete problem it solves.
+2. **Why the existing Vanilla TypeScript + Browser API stack cannot solve it** cleanly.
+3. **Its impact** on bundle size, runtime memory, maintainability, privacy/CSP, and operational cost.
