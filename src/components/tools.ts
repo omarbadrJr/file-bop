@@ -2,7 +2,11 @@ import {
   createCompressIcon,
   createConvertIcon,
   createCropIcon,
+  createHtmlToMarkdownIcon,
   createImagesToPdfIcon,
+  createMarkdownEditorIcon,
+  createMarkdownToHtmlIcon,
+  createMarkdownToPdfIcon,
   createMergeIcon,
   createPdfToImagesIcon,
   createReorderIcon,
@@ -10,7 +14,8 @@ import {
   createSplitIcon,
 } from './icons.ts';
 
-export type ToolCategory = 'image' | 'pdf';
+export type ToolCategory = 'image' | 'pdf' | 'markdown';
+export type DroppedFileKind = 'image' | 'pdf' | 'markdown' | 'html';
 
 export interface ToolDefinition {
   id: string;
@@ -104,13 +109,55 @@ export const TOOLS: readonly ToolDefinition[] = [
     href: null,
     icon: () => createImagesToPdfIcon({ size: 24 }),
   },
+  {
+    id: 'markdown-to-pdf',
+    name: 'Markdown to PDF',
+    category: 'markdown',
+    description: 'Convert Markdown documents into a clean PDF locally.',
+    formats: 'MD',
+    href: null,
+    icon: () => createMarkdownToPdfIcon({ size: 24 }),
+  },
+  {
+    id: 'markdown-to-html',
+    name: 'Markdown to HTML',
+    category: 'markdown',
+    description: 'Export clean semantic HTML from Markdown files.',
+    formats: 'MD',
+    href: null,
+    icon: () => createMarkdownToHtmlIcon({ size: 24 }),
+  },
+  {
+    id: 'markdown-editor',
+    name: 'Markdown Editor',
+    category: 'markdown',
+    description: 'Write Markdown with live preview and local .md download.',
+    formats: 'MD',
+    href: null,
+    icon: () => createMarkdownEditorIcon({ size: 24 }),
+  },
+  {
+    id: 'html-to-markdown',
+    name: 'HTML to Markdown',
+    category: 'markdown',
+    description: 'Convert HTML files back into clean Markdown.',
+    formats: 'HTML',
+    href: null,
+    icon: () => createHtmlToMarkdownIcon({ size: 24 }),
+  },
 ];
 
-export function getToolsForFileKind(kind: ToolCategory): readonly ToolDefinition[] {
+export function getToolsForFileKind(kind: DroppedFileKind): readonly ToolDefinition[] {
   if (kind === 'image') {
     return TOOLS.filter((tool) => tool.category === 'image' || tool.id === 'images-to-pdf');
   }
-  return TOOLS.filter((tool) => tool.category === 'pdf' && tool.id !== 'images-to-pdf');
+  if (kind === 'pdf') {
+    return TOOLS.filter((tool) => tool.category === 'pdf' && tool.id !== 'images-to-pdf');
+  }
+  if (kind === 'html') {
+    return TOOLS.filter((tool) => tool.id === 'html-to-markdown');
+  }
+  return TOOLS.filter((tool) => tool.category === 'markdown' && tool.id !== 'html-to-markdown');
 }
 
 export function renderToolRow(tool: ToolDefinition, compact = false): HTMLElement {
@@ -128,11 +175,14 @@ export function renderToolRow(tool: ToolDefinition, compact = false): HTMLElemen
       : 'flex items-start gap-3.5 rounded-[10px] border border-transparent p-4 text-muted';
   }
 
-  const iconWrap = document.createElement('span');
-  iconWrap.className =
+  const categoryColorClass =
     tool.category === 'image'
-      ? 'mt-0.5 shrink-0 text-image'
-      : 'mt-0.5 shrink-0 text-pdf';
+      ? 'text-image'
+      : tool.category === 'pdf'
+        ? 'text-pdf'
+        : 'text-markdown';
+  const iconWrap = document.createElement('span');
+  iconWrap.className = `mt-0.5 shrink-0 ${categoryColorClass}`;
   if (!isAvailable) {
     iconWrap.classList.add('opacity-75');
   }

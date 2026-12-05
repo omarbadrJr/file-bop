@@ -18,6 +18,7 @@
 | **Image Processing** | HTML5 Canvas API + `createImageBitmap` | Crop, resize, rotate, flip, JPEG/PNG/WebP conversion, and lossy quality control |
 | **PDF Editing** | `pdf-lib` *(fallback: `@cantoo/pdf-lib`)* | Merge, split, reorder, rotate, delete pages, and images-to-PDF |
 | **PDF Rendering** | `pdfjs-dist` (PDF.js) + self-hosted assets | Page previews, thumbnails, PDF-to-image export, with local worker, `cmaps/`, and `standard_fonts/` |
+| **Markdown Processing** | Client-side Markdown parser + HTML sanitizer *(lazy-loaded on Markdown routes)* | Markdown to PDF, Markdown to HTML, live Markdown editor/preview, and HTML to Markdown (strictly sanitized against XSS) |
 | **ZIP Packaging** | `fflate` (~8 KB gzipped, zero deps) | Client-side ZIP bundling for multi-file PDF/image exports |
 | **Hosting & CDN** | Cloudflare Pages | Static hosting, GitHub auto-deployments, preview branches, custom domain (`filebop.omarbadr.tech`) |
 

@@ -24,6 +24,8 @@ export default defineConfig({
       pdfBg: 'var(--cat-pdf-bg)',
       image: 'var(--cat-image)',
       imageBg: 'var(--cat-image-bg)',
+      markdown: 'var(--cat-markdown)',
+      markdownBg: 'var(--cat-markdown-bg)',
       success: 'var(--status-success)',
       successBg: 'var(--status-success-bg)',
       warning: 'var(--status-warning)',

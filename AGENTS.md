@@ -33,6 +33,7 @@ Read these canonical docs before making architectural, visual, or scope decision
 | Image Engine | HTML5 Canvas API + `createImageBitmap` |
 | PDF Structure | `pdf-lib` *(fallback: `@cantoo/pdf-lib` if modern student PDFs hit parser issues)* — lazy-loaded |
 | PDF Rendering | `pdfjs-dist` + self-hosted worker, `cmaps/`, `standard_fonts/` in `public/assets/pdfjs/` — lazy-loaded |
+| Markdown Engine | Client-side Markdown parser + strict HTML sanitizer (lazy-loaded on Markdown routes) |
 | ZIP Packaging | `fflate` (client-side multi-file export bundling) — lazy-loaded |
 | Hosting | Cloudflare Pages (`dist/` output, `public/_headers` for CSP & caching) |
 
@@ -61,7 +62,8 @@ FileBop/
 │   ├── components/           # Reusable Vanilla TS UI primitives (Dropzone, FileList, Dialog, Toast)
 │   ├── features/
 │   │   ├── image/            # Pure Canvas processing modules (decoupled from DOM)
-│   │   └── pdf/              # Pure pdf-lib & PDF.js modules (decoupled from DOM)
+│   │   ├── pdf/              # Pure pdf-lib & PDF.js modules (decoupled from DOM)
+│   │   └── markdown/         # Pure sanitized Markdown/HTML conversion modules (decoupled from DOM)
 │   ├── workers/              # Web Workers (add only when profiling shows UI blocking)
 │   └── utils/                # Validation, download, ZIP (fflate), object-url, format-size, errors
 ├── package.json

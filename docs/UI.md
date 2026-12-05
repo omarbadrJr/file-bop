@@ -39,6 +39,7 @@ Use only the semantic classes mapped in `uno.config.ts`:
 | Selected or drag-over tint | `bg-brandSoft` |
 | Image category | `text-image`, `bg-imageBg` |
 | PDF category | `text-pdf`, `bg-pdfBg` |
+| Markdown category | `text-markdown`, `bg-markdownBg` |
 | Status | `text-success` / `bg-successBg`, `text-warning` / `bg-warningBg`, `text-error` / `bg-errorBg` |
 
 Rules:
@@ -89,16 +90,16 @@ Rules:
 
 ### 6.1 Global shell (every page, identical markup)
 1. A skip link as the first focusable element: "Skip to content" → `#main`, visible on focus.
-2. Header: logo (`/favicon.svg`, 28px, `alt=""`) and the wordmark `FileBop` (`font-display font-bold text-[1.25rem] tracking-[-0.025em]`, `translate="no"`), linking to `/`. Then the nav links `Image tools` and `PDF tools`, then the theme switch (§7.10).
+2. Header: logo (`/favicon.svg`, 28px, `alt=""`) and the wordmark `FileBop` (`font-display font-bold text-[1.25rem] tracking-[-0.025em]`, `translate="no"`), linking to `/`. Then the nav links `Image tools`, `PDF tools`, and `Markdown tools`, then the theme switch (§7.10).
 3. `<main id="main">`.
 4. Footer: one line, "Files are processed in your browser and never uploaded." Add links to `Privacy` and `Supported formats` only once those pages exist. No link columns, no newsletter, no social icons.
 5. `<head>`: `<meta name="theme-color" content="#FBFBF9" media="(prefers-color-scheme: light)">`, `<meta name="theme-color" content="#111318" media="(prefers-color-scheme: dark)">`, the favicon, a per-page `<title>` and description, and `<script src="/theme-init.js"></script>` placed before the module script. The theme script must be synchronous and external, because the CSP blocks inline scripts; that way a saved theme applies before first paint.
 
 ### 6.2 Homepage (`/`)
 Sections, in this order and nothing else:
-1. **Hero.** `lg:grid lg:grid-cols-12 lg:gap-12 lg:items-center`. Left (`lg:col-span-7`): the h1 and subcopy from §10. Right (`lg:col-span-5`): the universal dropzone (§7.2) with the title "Drop any image or PDF", a formats line ("JPG, PNG, WebP or PDF"), and the privacy line. On mobile everything stacks, with the dropzone after the subcopy.
+1. **Hero.** `lg:grid lg:grid-cols-12 lg:gap-12 lg:items-center`. Left (`lg:col-span-7`): the h1 and subcopy from §10. Right (`lg:col-span-5`): the universal dropzone (§7.2) with the title "Drop an image, PDF, or Markdown", a formats line ("JPG, PNG, WebP, PDF, MD or HTML"), and the privacy line. On mobile everything stacks, with the dropzone after the subcopy.
 2. **After a drop.** The dropzone's content is replaced by a panel showing the file name (truncated), size, and kind, then the matching tools as tool rows (§7.3), and a secondary button "Choose a different file". How the file reaches the tool page is still open: see §13.
-3. **Tool directory.** Two sections, `Image tools` then `PDF tools`. Each has an h2 and a list of tool rows (§7.3): two columns of rows on desktop, one on mobile.
+3. **Tool directory.** Three sections: `Image tools`, `PDF tools`, then `Markdown tools`. Each has an h2 and a list of tool rows (§7.3): two columns of rows on desktop, one on mobile.
 
 No stats strip, testimonials, "how it works" steps, feature cards, pricing, or FAQ.
 
@@ -165,7 +166,7 @@ Build each component once in `src/components/` and reuse it. Never restyle a com
 - The privacy line sits under every dropzone: "Processed on your device. Never uploaded." in `text-muted text-sm`.
 
 ### 7.3 Tool row (directory)
-- Available tool: the whole row is an `<a href="/merge-pdf">`. It holds a 24px glyph in the category color (`text-pdf` or `text-image`), the title (h3) with a one-line description (`text-muted text-sm`) under it, and on desktop the formats on the right (`text-muted text-sm`, body face). `p-4 rounded-[10px]`. On hover it gets a `bg-surface` fill and a `border-borderSubtle` edge; the focus-visible ring applies.
+- Available tool: the whole row is an `<a href="/merge-pdf">`. It holds a 24px glyph in the category color (`text-pdf`, `text-image`, or `text-markdown`), the title (h3) with a one-line description (`text-muted text-sm`) under it, and on desktop the formats on the right (`text-muted text-sm`, body face). `p-4 rounded-[10px]`. On hover it gets a `bg-surface` fill and a `border-borderSubtle` edge; the focus-visible ring applies.
 - Tool not built yet: the same layout as a non-interactive `<div>`, with the title and description in `text-muted` and the plain text "Coming soon" on the right. No hover, not focusable. It becomes a link in the same change that ships its route.
 - No category chips on rows: the section heading and the glyph color already carry the category.
 
@@ -223,6 +224,10 @@ Build each component once in `src/components/` and reuse it. Never restyle a com
   - Reorder: stacked sheets with a swap.
   - PDF to Images: a sheet becoming an image frame.
   - Images to PDF: an image frame becoming a sheet.
+  - Markdown to PDF: a sheet with a `#` heading mark exporting to a page.
+  - Markdown to HTML: a sheet with angle-bracket code tags (`<>`).
+  - Markdown Editor: a split sheet with text lines and preview pane.
+  - HTML to Markdown: angle brackets (`<>`) converting into a `#` heading sheet.
   - Dropzone: an outline of the logo's two-sheet stack.
 
 ---
@@ -245,18 +250,18 @@ Approved strings. Use them exactly, and add new ones here before using them:
 
 | Where | String |
 |---|---|
-| Hero h1 | Edit images and PDFs right in your browser. |
+| Hero h1 | Edit images, PDFs, and Markdown right in your browser. |
 | Hero subcopy | Crop, compress, merge, split, and convert in seconds. Your files never leave your device — no uploads, no accounts, no watermarks. |
 | Privacy line (under dropzones) | Processed on your device. Never uploaded. |
 | Footer | Files are processed in your browser and never uploaded. |
-| Homepage dropzone title | Drop any image or PDF |
+| Homepage dropzone title | Drop an image, PDF, or Markdown |
 | Dropzone secondary | or choose a file |
 | Tool not built yet | Coming soon |
 | Loading labels | Merging… / Compressing… / Converting… / Rendering pages… / Processing… |
 | Encrypted PDF | This PDF is password-protected, and FileBop can't open protected files. Remove the password in your PDF app, then try again. |
 | Unreadable file | This file couldn't be read. It may be damaged or not really a {format} file. Try exporting it again. |
 | Image too large | This image is {w} × {h} (about {mp} MP), which is more than your browser can process safely. Resize it below {limit} MP, then try again. |
-| Unsupported format | FileBop doesn't open {ext} files yet. Supported formats: JPG, PNG, WebP and PDF. |
+| Unsupported format | FileBop doesn't open {ext} files yet. Supported formats: JPG, PNG, WebP, PDF, MD and HTML. |
 
 Rules:
 - Never promise "unlimited", "no limits", "any size", "lossless", "zero network requests", or that a PDF will get smaller (SPEC §2.2 and §5.3).

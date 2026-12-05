@@ -50,6 +50,7 @@ Each tool is served as a dedicated static HTML route built by Vite's multi-page 
 - `/` — Directory homepage (browse/search tools, privacy summary, quick actions)
 - `/crop-image`, `/resize-image`, `/convert-image`, `/compress-image` — Image workbench routes
 - `/merge-pdf`, `/split-pdf`, `/reorder-pdf`, `/pdf-to-image`, `/images-to-pdf` — PDF workbench routes
+- `/markdown-to-pdf`, `/markdown-to-html`, `/markdown-editor`, `/html-to-markdown` — Markdown workbench routes
 - `/privacy`, `/supported-formats` — Static informational pages
 
 **Why Vite MPA:**
@@ -107,7 +108,8 @@ file-bop/
 │   ├── components/              # Reusable Vanilla TS UI primitives (Dropzone, FileList, Dialog, Toast)
 │   ├── features/
 │   │   ├── image/               # Image processor, exporter, EXIF & Safari guards
-│   │   └── pdf/                 # PDF.js viewer/renderer, pdf-lib operations, exporter
+│   │   ├── pdf/                 # PDF.js viewer/renderer, pdf-lib operations, exporter
+│   │   └── markdown/            # Sanitized Markdown parser, HTML/PDF exporter, HTML-to-MD converter
 │   ├── workers/                 # Dedicated Web Workers (introduced when profiled)
 │   ├── utils/                   # File validation, ZIP (fflate), download, object-url, errors
 │   └── styles/                  # tokens.css (from docs/BRAND.md) + UnoCSS setup
