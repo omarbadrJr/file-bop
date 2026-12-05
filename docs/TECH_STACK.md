@@ -13,6 +13,8 @@
 | **Build Tool & Routing** | Vite (Multi-Page App / static routes) | Dev server, per-tool static HTML entry points, production bundling, content-hashed assets |
 | **Frontend UI** | Vanilla TypeScript + Semantic HTML | Modular UI components, accessible controls, keyboard interactions — zero frontend framework |
 | **Styling** | UnoCSS + custom CSS tokens (`tokens.css`) | Utility-first responsive layout paired with `docs/BRAND.md` light/dark CSS variables |
+| **Motion** | `animejs` | Choreographed hero entrance, staggered reveals, and interactive state transitions |
+| **Smooth Scroll** | `lenis` | Smooth page scrolling and anchor navigation (bypassed under `prefers-reduced-motion`) |
 | **Typography** | Self-hosted WOFF2 (`@fontsource-variable/*`) | `Bricolage Grotesque`, `Figtree`, `JetBrains Mono` bundled locally (zero Google Fonts requests) |
 | **File Handling** | Browser File API + `Blob` / Object URLs | Local file selection, drag-and-drop, previews, and client-side downloads |
 | **Image Processing** | HTML5 Canvas API + `createImageBitmap` | Crop, resize, rotate, flip, JPEG/PNG/WebP conversion, and lossy quality control |
@@ -39,7 +41,7 @@ These are **not** installed in Phase 1–4 and require a dedicated technical spi
 Do **not** add any of the following for the MVP:
 
 - **Frontend frameworks:** React, Vue, Svelte, Preact, Solid, Angular, Astro, Next.js, Nuxt, SvelteKit.
-- **Animation / scroll libraries:** Lenis, `anime.js`, GSAP, Framer Motion (use native scrolling + CSS transitions honoring `prefers-reduced-motion`).
+- **Animation / scroll libraries:** GSAP, Framer Motion, or additional scroll hijackers beyond `animejs` and `lenis` (all motion must honor `prefers-reduced-motion`).
 - **Backend / server runtimes:** Node.js/Express API, Cloudflare Workers (for FileBop), VPS, or dedicated servers.
 - **Databases & remote storage:** PostgreSQL, SQLite/D1, Supabase, Firebase, Cloudflare R2, KV, Queues, or AWS S3.
 - **Auth & tracking:** User accounts, login flows, OAuth, third-party analytics, or ad scripts.

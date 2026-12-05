@@ -163,6 +163,9 @@ export function getToolsForFileKind(kind: DroppedFileKind): readonly ToolDefinit
 export function renderToolRow(tool: ToolDefinition, compact = false): HTMLElement {
   const isAvailable = tool.href !== null;
   const row = document.createElement(isAvailable ? 'a' : 'div');
+  if (!compact) {
+    row.setAttribute('data-anim', 'tool-row');
+  }
 
   if (isAvailable && row instanceof HTMLAnchorElement && tool.href) {
     row.href = tool.href;
@@ -182,7 +185,7 @@ export function renderToolRow(tool: ToolDefinition, compact = false): HTMLElemen
         ? 'text-pdf'
         : 'text-markdown';
   const iconWrap = document.createElement('span');
-  iconWrap.className = `mt-0.5 shrink-0 ${categoryColorClass}`;
+  iconWrap.className = `mt-0.5 shrink-0 transition-transform duration-150 ${categoryColorClass} ${isAvailable ? 'group-hover:scale-110 group-hover:-rotate-3' : ''}`;
   if (!isAvailable) {
     iconWrap.classList.add('opacity-75');
   }

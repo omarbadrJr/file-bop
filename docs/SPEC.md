@@ -382,10 +382,10 @@ designed as a private single-user utility.
     operating-system preference and provide a visible theme control.
 -   Responsive layouts for mobile, tablet, and desktop.
 -   Avoid excessive motion, decorative effects, and distracting UI.
--   Use native browser scrolling and CSS transitions/animations only
-    (no smooth-scroll hijacking libraries such as Lenis and no JS
-    animation runtime such as `anime.js`). Core actions and progress
-    feedback must work cleanly with `prefers-reduced-motion`.
+-   Use `animejs` for choreographed entrance/state transitions and `lenis`
+    for smooth scrolling, paired with CSS hover/focus transitions. Core
+    actions, navigation, and progress feedback must remain immediately
+    usable and bypass decorative motion under `prefers-reduced-motion`.
 
 ### 4.3 Main navigation and homepage
 
