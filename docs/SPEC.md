@@ -198,6 +198,32 @@ software or creating an account.
 -   Warn users before operations that may alter document fidelity or
     discard unsupported interactive elements.
 
+### 2.3 Markdown operations
+
+  ------------------------------------------------------------------------
+  Feature                            Initial release Notes
+  --------------------- ---------------------------- ---------------------
+  Markdown to PDF                                Yes Render sanitized `.md`
+                                                     to a clean PDF locally
+
+  Markdown to HTML                               Yes Export clean semantic
+                                                     standalone HTML
+
+  Markdown Editor &                              Yes Live split-pane preview
+  Preview                                            and `.md` download
+
+  HTML to Markdown                               Yes Convert `.html` files
+                                                     into clean `.md`
+  ------------------------------------------------------------------------
+
+**Markdown security & behavior requirements**
+
+-   Treat all Markdown and HTML inputs as untrusted. Always sanitize
+    rendered HTML before mounting into preview panes or exporting so
+    embedded `<script>` tags, inline event handlers, and unsafe URLs
+    cannot execute.
+-   Keep Markdown libraries lazy-loaded on Markdown tool routes only.
+
 ------------------------------------------------------------------------
 
 ## 3. Technical Architecture
