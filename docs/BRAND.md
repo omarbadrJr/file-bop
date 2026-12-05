@@ -18,14 +18,14 @@ Lead with the concrete differentiator: **instant, private, local browser process
 - **Primary Hero Headline (Recommended):**
   > **Edit images and PDFs right in your browser.**
 - **Hero Subcopy:**
-  > Crop, compress, merge, split, and convert in seconds. Your files never leave your device — no uploads, no accounts, no limits.
+  > Crop, compress, merge, split, and convert in seconds. Your files never leave your device — no uploads, no accounts, no watermarks.
 - **Alternative Hero Headlines:**
   - *"Fast image & PDF tools that never upload your files."*
   - *"Fix your PDFs and images locally — zero uploads, zero sign-up."*
 - **Microcopy Principles:**
   - Be direct and concrete (`"Drop a PDF or image here — processed locally"`, `"Merge 4 PDFs"`, `"Saved 68% (4.2 MB → 1.3 MB)"`).
   - Use plain verbs (`Merge`, `Split`, `Compress`, `Crop`, `Convert`, `Download ZIP`).
-  - Never claim server-side magic; remind users subtly that processing happens on-device (`"100% local · Never uploaded"`).
+  - Never claim server-side magic; remind users subtly that processing happens on-device (`"Processed on your device. Never uploaded."`).
 
 ---
 
@@ -151,7 +151,7 @@ FileBop is an **Operate-first** utility: the tool workspace and dropzone are the
 ## 6. Core Component Primitives
 
 1. **Global Navigation:** Single sticky bar (`56px` height) with Concept #2 logo + `FileBop` wordmark, concise category links (`Image Tools`, `PDF Tools`), and a `Light / Dark / System` theme toggle. No login button, no pricing link.
-2. **Local-First Dropzone:** Dashed `2px` border (`--border-strong`) transitioning to solid `--brand-primary` with `--brand-soft` tint on drag-over; keyboard-activatable `<button>` / `<label>` with explicit accepted formats and a quiet privacy line (`"Processed in your browser · Never uploaded"`).
+2. **Local-First Dropzone:** Dashed `2px` border (`--border-strong`) transitioning to solid `--brand-primary` with `--brand-soft` tint on drag-over; keyboard-activatable `<button>` / `<label>` with explicit accepted formats and a quiet privacy line (`"Processed on your device. Never uploaded."`).
 3. **Tool Cards (Directory):** Clean flat cards (`--bg-surface`, `1px solid --border-subtle`) with category-tinted icon badge (`--cat-pdf-bg` or `--cat-image-bg`), direct verb title (`Merge PDF`, `Compress Image`), and a 1-line description.
 4. **Buttons:**
    - **Primary:** `--brand-primary` fill, high-contrast ink (`#FFFFFF` light / `#0B0E17` dark), `40px` min height, visible `2px` `:focus-visible` outline with `2px` offset.

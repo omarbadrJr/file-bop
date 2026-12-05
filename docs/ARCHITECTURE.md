@@ -90,8 +90,10 @@ Processing logic lives in pure TypeScript modules under `src/features/`, strictl
 
 ```text
 file-bop/
-├── BRAND.md                     # Visual identity, WCAG AA tokens, typography, copy
+├── AGENTS.md                    # Agent rules (read first)
 ├── docs/
+│   ├── BRAND.md                 # Visual identity, WCAG AA tokens, typography, copy
+│   ├── UI.md                    # UI development contract (read before any UI change)
 │   ├── SPEC.md                  # Product & technical specification
 │   ├── TECH_STACK.md            # Official stack & excluded technologies
 │   └── ARCHITECTURE.md          # This document
@@ -108,7 +110,7 @@ file-bop/
 │   │   └── pdf/                 # PDF.js viewer/renderer, pdf-lib operations, exporter
 │   ├── workers/                 # Dedicated Web Workers (introduced when profiled)
 │   ├── utils/                   # File validation, ZIP (fflate), download, object-url, errors
-│   └── styles/                  # tokens.css (from BRAND.md) + UnoCSS setup
+│   └── styles/                  # tokens.css (from docs/BRAND.md) + UnoCSS setup
 ├── tests/                       # Fixtures, unit tests, and cross-browser e2e tests
 ├── package.json
 ├── tsconfig.json
