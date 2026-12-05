@@ -166,6 +166,7 @@ Build each component once in `src/components/` and reuse it. Never restyle a com
 | Disabled (while processing) | `opacity-60`, not interactive |
 
 - The privacy line sits under every dropzone: "Processed on your device. Never uploaded." in `text-muted text-sm`.
+- **Full-window file drop (`src/components/global-drop.ts`):** Dragging a file anywhere over the browser window activates the dropzone's drag-over state and renders a crisp `pointer-events-none fixed inset-3 z-40 rounded-[18px] border-2 border-dashed border-brand` viewport frame (zero backdrop blur) with a floating `"Drop anywhere to open file"` pill (`bg-surface border border-brand text-ink`, `--shadow-float`). Dropping a file anywhere in the viewport captures it directly into the active dropzone or tool workbench and prevents default browser file navigation.
 
 ### 7.3 Tool row (directory)
 - Available tool: the whole row is an `<a href="/merge-pdf">`. It holds a 24px glyph in the category color (`text-pdf`, `text-image`, or `text-markdown`), the title (h3) with a one-line description (`text-muted text-sm`) under it, and on desktop the formats on the right (`text-muted text-sm`, body face). `p-4 rounded-[10px]`. On hover it gets a `bg-surface` fill and a `border-borderSubtle` edge; the focus-visible ring applies.
@@ -209,6 +210,13 @@ Build each component once in `src/components/` and reuse it. Never restyle a com
 - Three options, System / Light / Dark, as a radio group of compact icon buttons (monitor, sun, and moon glyphs) on a `bg-recessed rounded-full` track. Each option has an `aria-label` and a `title`; the selected one is `bg-surface text-ink`.
 - The choice is saved to `localStorage['filebop-theme']` (the key already used in `src/main.ts`). `public/theme-init.js` reads it synchronously and sets `data-theme` before first paint.
 
+### 7.11 Operation animation stage
+- Implemented in `src/components/operation-animation.ts` as a `rounded-[10px] border border-borderSubtle bg-surface p-4` panel hosting the active operation's progress UI and optional 3D stage (including the flagship compression scene).
+- **Optional 3D stage well:** `h-56 sm:h-64 w-full overflow-hidden rounded-[10px] border border-borderSubtle bg-recessed`, mounted only when WebGL is available and `prefers-reduced-motion` is off. Under `prefers-reduced-motion: reduce`, missing WebGL, or `webglcontextlost`, it stays hidden and collapses cleanly to the 2D progress UI (§7.6).
+- **Progress readout (§7.6):** Real progress only — determinate `h-1 rounded-full bg-brand` bar on `bg-recessed` with `font-mono text-[0.8125rem] tabular-nums` percentage when `ratio` is known, or `"Processing…"` indeterminate state with no invented percentage when `ratio` is unknown.
+- **Controls & announcements:** Keyboard-accessible `Cancel` button visible only during `preparing` / `processing`; optional **Sound toggle** button (`aria-pressed="false"`, muted by default, using `Volume off` / `Volume on` custom glyphs) shown when 3D is active; polite `aria-live="polite"` status announcements and `role="alert"` (`bg-errorBg text-error`) for blocking errors.
+- **Hard UX rule:** Animations never delay file processing or block downloads; fast completions immediately settle to `success`.
+
 ---
 
 ## 8. Icons
@@ -231,6 +239,7 @@ Build each component once in `src/components/` and reuse it. Never restyle a com
   - Markdown Editor: a split sheet with text lines and preview pane.
   - HTML to Markdown: angle brackets (`<>`) converting into a `#` heading sheet.
   - Dropzone: an outline of the logo's two-sheet stack.
+  - Volume on / Volume off: minimal speaker outline with sound arcs or mute cross (20×20 stroke-only, used for the muted-by-default sound toggle).
 
 ---
 
@@ -313,14 +322,10 @@ Recorded defaults (2026-12-04). Change them here, not in code:
 1. The homepage dropzone works: it accepts a file, detects its kind, and shows the matching tools (§6.2).
 2. Tools that aren't built yet appear as non-link rows marked "Coming soon" (§7.3).
 3. Casing: tool names in Title Case, everything else in sentence case (§4).
+4. **Homepage-to-tool file handoff (`src/utils/file-handoff.ts`):** When the user clicks an available matching tool after dropping a file on `/`, the file is staged in a single-slot ephemeral IndexedDB record paired with a `sessionStorage` handoff flag, immediately read and deleted when the tool page opens, and swept on load/expiry (60s) so user files are never persistently stored.
 
 Still open (decide before building):
-1. **Getting a file from the homepage to a tool page.** Navigating between pages in a Vite MPA drops in-memory `File` objects. Options:
-   - (a) The tool page asks for the file again.
-   - (b) Store the file in IndexedDB on drop, read and delete it immediately on the tool page, and clear it on `pagehide`. This stays on the device, but it is temporary on-device storage, so check it against TECH_STACK ("do not persistently store uploaded files").
-
-   Pick one and record it here before building §6.2 step 2.
-2. The HEIC rejection message may change if HEIC support ships in Phase 5.
+1. The HEIC rejection message may change if HEIC support ships in Phase 5.
 
 ---
 

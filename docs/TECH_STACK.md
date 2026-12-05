@@ -14,6 +14,7 @@
 | **Frontend UI** | Vanilla TypeScript + Semantic HTML | Modular UI components, accessible controls, keyboard interactions — zero frontend framework |
 | **Styling** | UnoCSS + custom CSS tokens (`tokens.css`) | Utility-first responsive layout paired with `docs/BRAND.md` light/dark CSS variables |
 | **Motion** | `animejs` | Choreographed hero entrance, staggered reveals, and interactive state transitions |
+| **3D Operation Stage** | `three` *(lazy-loaded via dynamic `import('three')`)* | WebGL rendering of self-hosted `.glb` models during file operations (never loaded on homepage) |
 | **Smooth Scroll** | `lenis` | Smooth page scrolling and anchor navigation (bypassed under `prefers-reduced-motion`) |
 | **Typography** | Self-hosted WOFF2 (`@fontsource-variable/*`) | `Bricolage Grotesque`, `Figtree`, `JetBrains Mono` bundled locally (zero Google Fonts requests) |
 | **File Handling** | Browser File API + `Blob` / Object URLs | Local file selection, drag-and-drop, previews, and client-side downloads |
@@ -66,3 +67,10 @@ Before introducing **any** new library, build tool, framework, or infrastructure
 1. **Why it is necessary** and what concrete problem it solves.
 2. **Why the existing Vanilla TypeScript + Browser API stack cannot solve it** cleanly.
 3. **Its impact** on bundle size, runtime memory, maintainability, privacy/CSP, and operational cost.
+
+### Approved Additions
+
+- **`three` (and `@types/three` devDependency):**
+  1. **Why necessary:** Renders FileBop's 10 self-hosted `.glb` 3D operation scenes (`docs/ANIMATION_SYSTEM.md`, `docs/3D_ASSETS.md`) during file processing.
+  2. **Why Vanilla TS + Browser APIs cannot solve it cleanly:** Browsers have no native glTF 2.0 parser, PBR material/lighting pipeline, or scene-graph abstraction; writing a raw WebGL2 glTF engine by hand is disproportionate and error-prone.
+  3. **Impact:** Strictly lazy-loaded via dynamic `import('three')` only on routes/operations that mount the 3D stage so the initial homepage bundle stays `≤ 500 KB` gzipped. Uses a single shared `WebGLRenderer` with explicit scene/resource disposal and automatic 2D fallback (`prefers-reduced-motion`, missing WebGL, or context loss). Self-hosted non-Draco `.glb` assets keep `public/_headers` CSP strict with zero external network requests.

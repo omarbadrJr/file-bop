@@ -62,7 +62,7 @@ Each tool is served as a dedicated static HTML route built by Vite's multi-page 
 
 ## 3. Processing Engines & Module Separation
 
-Processing logic lives in pure TypeScript modules under `src/features/`, strictly decoupled from DOM rendering in `src/components/` and `src/pages/`.
+Processing logic lives in pure TypeScript modules under `src/operations/` *(planned, superseding `src/features/`)*, strictly decoupled from DOM rendering in `src/components/` and `src/pages/`.
 
 ### 3.1 Image Processing Engine (`src/features/image/`)
 - **Pipeline:** `File` → validation → `createImageBitmap` (verifying EXIF orientation on portrait phone photos) → Canvas transform (crop, resize, 90° rotate, horizontal/vertical flip) → `canvas.toBlob(mime, quality)` → runtime MIME verification → downloadable `Blob`.
@@ -85,6 +85,11 @@ Processing logic lives in pure TypeScript modules under `src/features/`, strictl
 - Process batches **sequentially** by default to bound peak RAM usage.
 - Always release object URLs (`URL.revokeObjectURL`), zero out temporary canvases (`canvas.width = 0; canvas.height = 0`), and destroy PDF.js document proxies (`pdfDoc.destroy()`) when tasks close or files are removed.
 
+### 3.4 3D Operation Animation System
+- Decoupled 3D operation stage (`src/animations/3d/`) using lazy-loaded Three.js + Anime.js v5, bridged to `src/operations/` via `ProgressBridge` and hosted by `src/components/operation-animation.ts`.
+- Uses a single shared `WebGLRenderer`, explicit scene/resource disposal, muted-by-default Web Audio synthesis, automatic 2D + `prefers-reduced-motion` fallbacks, and never delays downloads.
+- Flagship reference implementation is live on `/compress-image` (`compress-image.html` + `src/pages/compress-image.ts`). See `docs/ANIMATION_SYSTEM.md` and `docs/3D_ASSETS.md` for details.
+
 ---
 
 ## 4. Suggested Repository Structure
@@ -97,19 +102,20 @@ file-bop/
 │   ├── UI.md                    # UI development contract (read before any UI change)
 │   ├── SPEC.md                  # Product & technical specification
 │   ├── TECH_STACK.md            # Official stack & excluded technologies
+│   ├── ANIMATION_SYSTEM.md      # Planned Three.js + Anime.js v5 3D operation stage
+│   ├── 3D_ASSETS.md             # GLB model inventory, loading & caching rules
 │   └── ARCHITECTURE.md          # This document
 ├── public/
 │   ├── _headers                 # Cloudflare Pages CSP & cache headers
 │   ├── favicon.svg              # Logo Concept #2
 │   └── assets/
+│       ├── models/              # Planned location for lazy-loaded .glb models
 │       └── pdfjs/               # Self-hosted PDF.js worker, cmaps/, standard_fonts/
 ├── src/
 │   ├── pages/                   # Vite MPA static entry points
+│   ├── animations/              # Existing 2D Anime.js/Lenis modules + planned 3d/
 │   ├── components/              # Reusable Vanilla TS UI primitives (Dropzone, FileList, Dialog, Toast)
-│   ├── features/
-│   │   ├── image/               # Image processor, exporter, EXIF & Safari guards
-│   │   ├── pdf/                 # PDF.js viewer/renderer, pdf-lib operations, exporter
-│   │   └── markdown/            # Sanitized Markdown parser, HTML/PDF exporter, HTML-to-MD converter
+│   ├── operations/              # Planned (superseding src/features/): image, pdf, markdown engines
 │   ├── workers/                 # Dedicated Web Workers (introduced when profiled)
 │   ├── utils/                   # File validation, ZIP (fflate), download, object-url, errors
 │   └── styles/                  # tokens.css (from docs/BRAND.md) + UnoCSS setup
@@ -152,6 +158,7 @@ file-bop/
   - Verify the apex Worker does not define a wildcard `*.omarbadr.tech/*` route that would intercept the `filebop` subdomain.
 - **Caching:**
   - Content-hashed JS/CSS/font assets under `/assets/*`: `Cache-Control: public, max-age=31536000, immutable`.
+  - Unhashed static assets under `/assets/models/*` (and `/assets/pdfjs/*`) must use a separate revalidated `Cache-Control` rule or versioned filenames rather than inheriting the 1-year `immutable` header intended for Vite's content-hashed bundles.
   - HTML routes: standard revalidation so deployments propagate immediately.
 
 ---

@@ -119,6 +119,10 @@
   box-sizing: border-box;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 html {
   background-color: var(--bg-ground);
   color: var(--text-primary);
