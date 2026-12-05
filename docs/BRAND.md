@@ -6,7 +6,7 @@
 
 ## 1. Brand Core & Positioning
 
-**FileBop** is a free, instant, 100% client-side browser utility for image editing and PDF manipulation, built for students and everyday users. Every operation runs locally inside the user's browser — zero file uploads, zero accounts, zero watermarks, zero server round-trips.
+**FileBop** is a free, instant, 100% client-side browser utility for image editing, PDF manipulation, and Markdown conversion, built for students and everyday users. Every operation runs locally inside the user's browser — zero file uploads, zero accounts, zero watermarks, zero server round-trips.
 
 - **Audience:** Students racing assignment deadlines, researchers wrangling PDFs, and general users who need quick, trustworthy file fixes without signing up or uploading personal documents to unknown servers.
 - **Personality:** Playful, modern, crisp, and reassuring. Approachable without feeling childish; fast and tactile like a well-organized print-shop desk.
@@ -16,7 +16,7 @@
 Lead with the concrete differentiator: **instant, private, local browser processing**. Avoid vague SaaS taglines like *"Your files. Your way."* or *"Elevate your workflow."*
 
 - **Primary Hero Headline (Recommended):**
-  > **Edit images and PDFs right in your browser.**
+  > **Edit images, PDFs, and Markdown right in your browser.**
 - **Hero Subcopy:**
   > Crop, compress, merge, split, and convert in seconds. Your files never leave your device — no uploads, no accounts, no watermarks.
 - **Alternative Hero Headlines:**
@@ -69,6 +69,8 @@ All text and icon tokens are mathematically verified to pass **WCAG 2.1 AA (≥ 
 | **PDF Soft Bg** | `--cat-pdf-bg` | `#FDECEB` | — | PDF badge / icon container tint |
 | **Image Accent (Text/Icon)** | `--cat-image` | `#0C7458` | `5.55:1` on ground · `6.27:1` (`#0A664D`) on tint | Image tool category accents & icons |
 | **Image Soft Bg** | `--cat-image-bg` | `#E6F7F1` | — | Image badge / icon container tint |
+| **Markdown Accent (Text/Icon)** | `--cat-markdown` | `#9A5600` | `5.46:1` on ground · `4.95:1` on tint | Markdown tool category accents & icons |
+| **Markdown Soft Bg** | `--cat-markdown-bg` | `#FEF4DF` | — | Markdown badge / icon container tint |
 | **Success (Text/Icon)** | `--status-success` | `#0E744F` | `5.58:1` on ground · `6.26:1` (`#0B6645`) on tint | Completion states, compression savings |
 | **Success Soft Bg** | `--status-success-bg` | `#E6F6EF` | — | Success banners and pills |
 | **Warning (Text/Icon)** | `--status-warning` | `#945600` | `5.65:1` on ground · `6.28:1` (`#854D00`) on tint | Large file / Safari canvas warnings |
@@ -96,6 +98,8 @@ All text and icon tokens are mathematically verified to pass **WCAG 2.1 AA (≥ 
 | **PDF Soft Bg** | `--cat-pdf-bg` | `#331B1A` | — | PDF badge tint |
 | **Image Accent** | `--cat-image` | `#4AD4A3` | `9.22:1` on surface | Image category text/icons |
 | **Image Soft Bg** | `--cat-image-bg` | `#102B22` | — | Image badge tint |
+| **Markdown Accent** | `--cat-markdown` | `#FBBF3E` | `10.36:1` on surface | Markdown category text/icons |
+| **Markdown Soft Bg** | `--cat-markdown-bg` | `#2E220A` | — | Markdown badge tint |
 | **Success** | `--status-success` | `#4AD4A3` | `9.22:1` on surface | Completion states |
 | **Success Soft Bg** | `--status-success-bg` | `#102B22` | — | Success banners |
 | **Warning** | `--status-warning` | `#FBBF3E` | `10.36:1` on surface | Warnings |

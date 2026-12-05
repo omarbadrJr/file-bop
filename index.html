@@ -5,10 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#FBFBF9" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#111318" media="(prefers-color-scheme: dark)" />
-    <title>FileBop — Edit images and PDFs right in your browser</title>
+    <title>FileBop — Edit images, PDFs, and Markdown right in your browser</title>
     <meta
       name="description"
-      content="Crop, compress, merge, split, and convert images and PDFs locally in your browser. Zero uploads, zero accounts, zero watermarks."
+      content="Crop, compress, merge, split, and convert images, PDFs, and Markdown locally in your browser. Zero uploads, zero accounts, zero watermarks."
     />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <script src="/theme-init.js"></script>
@@ -51,6 +51,12 @@
           >
             PDF tools
           </a>
+          <a
+            href="#markdown-tools"
+            class="hidden whitespace-nowrap text-sm font-medium text-muted no-underline transition-colors hover:text-ink sm:inline"
+          >
+            Markdown tools
+          </a>
           <div class="shrink-0" data-theme-switch></div>
         </nav>
       </div>
@@ -62,7 +68,7 @@
           <h1
             class="font-display text-[clamp(2rem,4vw,3rem)] font-bold leading-[1.1] tracking-[-0.03em] text-ink text-balance"
           >
-            Edit images and PDFs right in your browser.
+            Edit images, PDFs, and Markdown right in your browser.
           </h1>
           <p class="mt-4 max-w-[54ch] text-base leading-[1.55] text-muted">
             Crop, compress, merge, split, and convert in seconds. Your files never leave your device
@@ -91,6 +97,20 @@
           PDF tools
         </h2>
         <div class="mt-4 grid gap-2 sm:grid-cols-2" data-tool-list="pdf"></div>
+      </section>
+
+      <section
+        id="markdown-tools"
+        class="mt-12 scroll-mt-20 sm:mt-16"
+        aria-labelledby="markdown-tools-heading"
+      >
+        <h2
+          id="markdown-tools-heading"
+          class="font-display text-[1.375rem] font-semibold leading-[1.25] tracking-[-0.015em] text-ink"
+        >
+          Markdown tools
+        </h2>
+        <div class="mt-4 grid gap-2 sm:grid-cols-2" data-tool-list="markdown"></div>
       </section>
     </main>
 

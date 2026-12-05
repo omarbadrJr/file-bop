@@ -31,3 +31,4 @@ function mountToolDirectory(category: ToolCategory): void {
 
 mountToolDirectory('image');
 mountToolDirectory('pdf');
+mountToolDirectory('markdown');

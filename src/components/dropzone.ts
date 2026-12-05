@@ -3,23 +3,31 @@ import {
   createAlertIcon,
   createDropzoneIcon,
   createFileImageIcon,
+  createFileMarkdownIcon,
   createFilePdfIcon,
 } from './icons.ts';
-import { getToolsForFileKind, renderToolRow, type ToolCategory } from './tools.ts';
+import { getToolsForFileKind, renderToolRow, type DroppedFileKind } from './tools.ts';
 
-const SUPPORTED_MIME: Readonly<Record<string, ToolCategory>> = {
+const SUPPORTED_MIME: Readonly<Record<string, DroppedFileKind>> = {
   'image/jpeg': 'image',
   'image/png': 'image',
   'image/webp': 'image',
   'application/pdf': 'pdf',
+  'text/markdown': 'markdown',
+  'text/x-markdown': 'markdown',
+  'text/html': 'html',
 };
 
-const SUPPORTED_EXT: Readonly<Record<string, ToolCategory>> = {
+const SUPPORTED_EXT: Readonly<Record<string, DroppedFileKind>> = {
   jpg: 'image',
   jpeg: 'image',
   png: 'image',
   webp: 'image',
   pdf: 'pdf',
+  md: 'markdown',
+  markdown: 'markdown',
+  html: 'html',
+  htm: 'html',
 };
 
 function getExtension(filename: string): string {
@@ -30,7 +38,7 @@ function getExtension(filename: string): string {
   return filename.slice(dot + 1).toLowerCase();
 }
 
-function detectFileKind(file: File): ToolCategory | null {
+function detectFileKind(file: File): DroppedFileKind | null {
   const byMime = SUPPORTED_MIME[file.type.toLowerCase()];
   if (byMime) {
     return byMime;
@@ -91,14 +99,15 @@ export function mountHomepageDropzone(container: HTMLElement): void {
 
     const input = document.createElement('input');
     input.type = 'file';
-    input.accept = 'image/jpeg,image/png,image/webp,application/pdf,.jpg,.jpeg,.png,.webp,.pdf';
+    input.accept =
+      'image/jpeg,image/png,image/webp,application/pdf,text/markdown,text/html,.jpg,.jpeg,.png,.webp,.pdf,.md,.markdown,.html,.htm';
     input.className = 'sr-only';
 
     const glyph = createDropzoneIcon({ size: 24, className: 'mb-3 text-brand' });
 
     const title = document.createElement('span');
     title.className = 'font-display text-lg font-semibold text-ink';
-    title.textContent = 'Drop any image or PDF';
+    title.textContent = 'Drop an image, PDF, or Markdown';
 
     const secondary = document.createElement('span');
     secondary.className = 'mt-1 text-sm font-medium text-brand';
@@ -106,7 +115,7 @@ export function mountHomepageDropzone(container: HTMLElement): void {
 
     const formats = document.createElement('span');
     formats.className = 'mt-3 text-sm text-muted';
-    formats.textContent = 'JPG, PNG, WebP or PDF';
+    formats.textContent = 'JPG, PNG, WebP, PDF, MD or HTML';
 
     input.addEventListener('change', () => {
       const selected = input.files?.[0];
@@ -162,7 +171,7 @@ export function mountHomepageDropzone(container: HTMLElement): void {
     stack.appendChild(label);
   }
 
-  function renderMatchedState(file: File, kind: ToolCategory): void {
+  function renderMatchedState(file: File, kind: DroppedFileKind): void {
     stack.textContent = '';
     stack.removeAttribute('data-drag-over');
     stack.removeAttribute('data-dropped');
@@ -177,9 +186,17 @@ export function mountHomepageDropzone(container: HTMLElement): void {
 
     const kindBadge = document.createElement('span');
     kindBadge.className =
-      kind === 'image' ? 'shrink-0 text-image' : 'shrink-0 text-pdf';
+      kind === 'image'
+        ? 'shrink-0 text-image'
+        : kind === 'pdf'
+          ? 'shrink-0 text-pdf'
+          : 'shrink-0 text-markdown';
     kindBadge.appendChild(
-      kind === 'image' ? createFileImageIcon({ size: 24 }) : createFilePdfIcon({ size: 24 }),
+      kind === 'image'
+        ? createFileImageIcon({ size: 24 })
+        : kind === 'pdf'
+          ? createFilePdfIcon({ size: 24 })
+          : createFileMarkdownIcon({ size: 24 }),
     );
 
     const fileMeta = document.createElement('div');
@@ -194,7 +211,8 @@ export function mountHomepageDropzone(container: HTMLElement): void {
     fileDetails.className = 'm-0 mt-0.5 flex items-center gap-2 text-xs text-muted';
 
     const kindText = document.createElement('span');
-    kindText.textContent = kind === 'image' ? 'Image' : 'PDF';
+    kindText.textContent =
+      kind === 'image' ? 'Image' : kind === 'pdf' ? 'PDF' : kind === 'html' ? 'HTML' : 'Markdown';
 
     const sizeText = document.createElement('span');
     sizeText.className = 'font-mono tabular-nums';
@@ -207,7 +225,11 @@ export function mountHomepageDropzone(container: HTMLElement): void {
     const toolsHeading = document.createElement('p');
     toolsHeading.className = 'm-0 mt-3.5 text-sm font-medium text-ink';
     toolsHeading.textContent =
-      kind === 'image' ? 'Matching image tools' : 'Matching PDF tools';
+      kind === 'image'
+        ? 'Matching image tools'
+        : kind === 'pdf'
+          ? 'Matching PDF tools'
+          : 'Matching Markdown tools';
 
     const list = document.createElement('div');
     list.className = 'mt-2 flex flex-col gap-1';
@@ -245,7 +267,7 @@ export function mountHomepageDropzone(container: HTMLElement): void {
       const extLabel = ext ? `.${ext}` : 'these';
       renderEmptyState(true);
       showError(
-        `FileBop doesn't open ${extLabel} files yet. Supported formats: JPG, PNG, WebP and PDF.`,
+        `FileBop doesn't open ${extLabel} files yet. Supported formats: JPG, PNG, WebP, PDF, MD and HTML.`,
       );
       return;
     }

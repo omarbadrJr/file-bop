@@ -21,6 +21,8 @@
   --cat-pdf-bg: #FDECEB;
   --cat-image: #0C7458;
   --cat-image-bg: #E6F7F1;
+  --cat-markdown: #9A5600;
+  --cat-markdown-bg: #FEF4DF;
 
   /* Status Tokens */
   --status-success: #0E744F;
@@ -64,6 +66,8 @@
     --cat-pdf-bg: #331B1A;
     --cat-image: #4AD4A3;
     --cat-image-bg: #102B22;
+    --cat-markdown: #FBBF3E;
+    --cat-markdown-bg: #2E220A;
 
     --status-success: #4AD4A3;
     --status-success-bg: #102B22;
@@ -96,6 +100,8 @@
   --cat-pdf-bg: #331B1A;
   --cat-image: #4AD4A3;
   --cat-image-bg: #102B22;
+  --cat-markdown: #FBBF3E;
+  --cat-markdown-bg: #2E220A;
 
   --status-success: #4AD4A3;
   --status-success-bg: #102B22;

@@ -240,3 +240,63 @@ export function createFilePdfIcon(options?: IconOptions): SVGSVGElement {
     options,
   );
 }
+
+export function createMarkdownToPdfIcon(options?: IconOptions): SVGSVGElement {
+  // Sheet with # mark exporting to page
+  return createSvg(
+    [
+      {
+        tag: 'path',
+        attrs: { d: 'M4.5 4A1.5 1.5 0 0 1 6 2.5h5.2L15.5 6.8V16a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 16V4Z' },
+      },
+      { tag: 'path', attrs: { d: 'M11 2.5v3.3a1 1 0 0 0 1 1h3.5' } },
+      { tag: 'path', attrs: { d: 'M8.2 9.5v5M11.8 9.5v5M7 11h6M7 13.5h6' } },
+    ],
+    options,
+  );
+}
+
+export function createMarkdownToHtmlIcon(options?: IconOptions): SVGSVGElement {
+  // Sheet with <> code brackets
+  return createSvg(
+    [
+      {
+        tag: 'path',
+        attrs: { d: 'M4.5 4A1.5 1.5 0 0 1 6 2.5h5.2L15.5 6.8V16a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 16V4Z' },
+      },
+      { tag: 'path', attrs: { d: 'M11 2.5v3.3a1 1 0 0 0 1 1h3.5' } },
+      { tag: 'path', attrs: { d: 'm8.5 10.5-1.5 1.5 1.5 1.5M11.5 10.5l1.5 1.5-1.5 1.5' } },
+    ],
+    options,
+  );
+}
+
+export function createMarkdownEditorIcon(options?: IconOptions): SVGSVGElement {
+  // Split sheet with text lines and preview pane
+  return createSvg(
+    [
+      { tag: 'rect', attrs: { x: '2.5', y: '3.5', width: '15', height: '13', rx: '2' } },
+      { tag: 'path', attrs: { d: 'M10 3.5v13M5 7h2.5M5 10h2.5M5 13h2M12.5 7.5h2.5M12.5 11h2.5' } },
+    ],
+    options,
+  );
+}
+
+export function createHtmlToMarkdownIcon(options?: IconOptions): SVGSVGElement {
+  // Code brackets converting into a # sheet
+  return createSvg(
+    [
+      { tag: 'path', attrs: { d: 'm4.5 7.5-2 2.5 2 2.5M7 7.5l2 2.5-2 2.5' } },
+      {
+        tag: 'path',
+        attrs: { d: 'M10.5 4.5A1.5 1.5 0 0 1 12 3h4a1.5 1.5 0 0 1 1.5 1.5v11A1.5 1.5 0 0 1 16 17h-4a1.5 1.5 0 0 1-1.5-1.5v-11Z' },
+      },
+      { tag: 'path', attrs: { d: 'M13.2 8v4M15 8v4M12.2 9.2h3.8M12.2 11h3.8' } },
+    ],
+    options,
+  );
+}
+
+export function createFileMarkdownIcon(options?: IconOptions): SVGSVGElement {
+  return createMarkdownToPdfIcon(options);
+}
