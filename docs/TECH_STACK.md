@@ -12,7 +12,7 @@
 | **Language** | TypeScript (strict mode) | Application logic, processing pipelines, and type safety |
 | **Build Tool & Routing** | Vite (Multi-Page App / static routes) | Dev server, per-tool static HTML entry points, production bundling, content-hashed assets |
 | **Frontend UI** | Vanilla TypeScript + Semantic HTML | Modular UI components, accessible controls, keyboard interactions — zero frontend framework |
-| **Styling** | UnoCSS + custom CSS tokens (`tokens.css`) | Utility-first responsive layout paired with `BRAND.md` light/dark CSS variables |
+| **Styling** | UnoCSS + custom CSS tokens (`tokens.css`) | Utility-first responsive layout paired with `docs/BRAND.md` light/dark CSS variables |
 | **Typography** | Self-hosted WOFF2 (`@fontsource-variable/*`) | `Bricolage Grotesque`, `Figtree`, `JetBrains Mono` bundled locally (zero Google Fonts requests) |
 | **File Handling** | Browser File API + `Blob` / Object URLs | Local file selection, drag-and-drop, previews, and client-side downloads |
 | **Image Processing** | HTML5 Canvas API + `createImageBitmap` | Crop, resize, rotate, flip, JPEG/PNG/WebP conversion, and lossy quality control |

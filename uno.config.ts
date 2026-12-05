@@ -2,6 +2,11 @@ import { defineConfig, presetWind3 } from 'unocss';
 
 export default defineConfig({
   presets: [presetWind3()],
+  content: {
+    pipeline: {
+      include: [/\.(html|ts)$/],
+    },
+  },
   theme: {
     colors: {
       ground: 'var(--bg-ground)',
@@ -13,6 +18,7 @@ export default defineConfig({
       muted: 'var(--text-muted)',
       brand: 'var(--brand-primary)',
       brandHover: 'var(--brand-primary-hover)',
+      brandInk: 'var(--brand-primary-ink)',
       brandSoft: 'var(--brand-soft)',
       pdf: 'var(--cat-pdf)',
       pdfBg: 'var(--cat-pdf-bg)',
