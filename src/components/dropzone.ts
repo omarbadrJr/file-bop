@@ -1,5 +1,8 @@
+import { prefersReducedMotion } from '../animations/animation-config.ts';
 import { animateDropzoneTransition } from '../animations/scroll-reveals.ts';
+import { clearFileHandoff, stageFileForToolHandoff } from '../utils/file-handoff.ts';
 import { formatFileSize } from '../utils/format-size.ts';
+import { mountGlobalFileDrop } from './global-drop.ts';
 import {
   createAlertIcon,
   createDropzoneIcon,
@@ -48,8 +51,9 @@ function detectFileKind(file: File): DroppedFileKind | null {
   return SUPPORTED_EXT[ext] ?? null;
 }
 
-export function mountHomepageDropzone(container: HTMLElement): void {
+export function mountHomepageDropzone(container: HTMLElement): () => void {
   container.textContent = '';
+  void clearFileHandoff();
 
   const wrapper = document.createElement('div');
   wrapper.className = 'space-y-4';
@@ -67,7 +71,8 @@ export function mountHomepageDropzone(container: HTMLElement): void {
   privacyNote.className = 'text-center text-sm text-muted';
   privacyNote.textContent = 'Processed on your device. Never uploaded.';
 
-  let dragDepth = 0;
+  let activeLabel: HTMLLabelElement | null = null;
+  let hasEmptyError = false;
 
   function clearAlert(): void {
     alertSlot.textContent = '';
@@ -91,8 +96,10 @@ export function mountHomepageDropzone(container: HTMLElement): void {
     stack.textContent = '';
     stack.removeAttribute('data-drag-over');
     stack.removeAttribute('data-dropped');
+    hasEmptyError = hasError;
 
     const label = document.createElement('label');
+    activeLabel = label;
     label.className = [
       'dropzone-surface flex min-h-[240px] sm:min-h-[300px] w-full cursor-pointer flex-col items-center justify-center rounded-[18px] border-2 border-dashed bg-surface px-6 py-10 sm:px-10 sm:py-12 text-center',
       hasError ? 'border-error' : 'border-borderStrong hover:border-brand',
@@ -151,48 +158,6 @@ export function mountHomepageDropzone(container: HTMLElement): void {
       input.value = '';
     });
 
-    label.addEventListener('dragenter', (event) => {
-      event.preventDefault();
-      dragDepth += 1;
-      stack.setAttribute('data-drag-over', 'true');
-      label.classList.remove('border-dashed', 'border-borderStrong', 'border-error', 'bg-surface');
-      label.classList.add('border-solid', 'border-brand', 'bg-brandSoft');
-    });
-
-    label.addEventListener('dragover', (event) => {
-      event.preventDefault();
-      if (event.dataTransfer) {
-        event.dataTransfer.dropEffect = 'copy';
-      }
-    });
-
-    label.addEventListener('dragleave', (event) => {
-      event.preventDefault();
-      dragDepth = Math.max(0, dragDepth - 1);
-      if (dragDepth === 0) {
-        stack.removeAttribute('data-drag-over');
-        label.classList.remove('border-solid', 'border-brand', 'bg-brandSoft');
-        label.classList.add('border-dashed', 'border-borderStrong', 'bg-surface');
-      }
-    });
-
-    label.addEventListener('drop', (event) => {
-      event.preventDefault();
-      dragDepth = 0;
-      stack.removeAttribute('data-drag-over');
-      label.classList.remove('border-solid', 'border-brand', 'bg-brandSoft');
-      label.classList.add('border-dashed', 'border-borderStrong', 'bg-surface');
-
-      const dropped = event.dataTransfer?.files?.[0];
-      if (dropped) {
-        stack.setAttribute('data-dropped', 'true');
-        window.setTimeout(() => {
-          stack.removeAttribute('data-dropped');
-          handleFile(dropped);
-        }, 120);
-      }
-    });
-
     label.append(input, glyph, title, cta, formats);
     stack.appendChild(label);
   }
@@ -201,6 +166,7 @@ export function mountHomepageDropzone(container: HTMLElement): void {
     stack.textContent = '';
     stack.removeAttribute('data-drag-over');
     stack.removeAttribute('data-dropped');
+    activeLabel = null;
     clearAlert();
 
     const panel = document.createElement('div');
@@ -262,7 +228,20 @@ export function mountHomepageDropzone(container: HTMLElement): void {
 
     const matchingTools = getToolsForFileKind(kind);
     for (const tool of matchingTools) {
-      list.appendChild(renderToolRow(tool, true));
+      const row = renderToolRow(tool, true);
+      if (row instanceof HTMLAnchorElement && tool.href) {
+        const targetHref = tool.href;
+        row.addEventListener('click', (event) => {
+          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+            return;
+          }
+          event.preventDefault();
+          void stageFileForToolHandoff(file).finally(() => {
+            window.location.href = targetHref;
+          });
+        });
+      }
+      list.appendChild(row);
     }
 
     const actions = document.createElement('div');
@@ -274,6 +253,7 @@ export function mountHomepageDropzone(container: HTMLElement): void {
       'inline-flex h-10 cursor-pointer items-center justify-center rounded-[10px] border border-borderStrong bg-surface px-4 font-sans text-sm font-medium text-ink transition-colors hover:bg-recessed active:translate-y-px';
     resetBtn.textContent = 'Choose a different file';
     resetBtn.addEventListener('click', () => {
+      void clearFileHandoff();
       renderEmptyState(false);
       statusRegion.textContent = 'File cleared. Ready to choose another file.';
       stack.querySelector<HTMLInputElement>('input[type="file"]')?.focus();
@@ -302,7 +282,56 @@ export function mountHomepageDropzone(container: HTMLElement): void {
     renderMatchedState(file, kind);
   }
 
+  const cleanupGlobalDrop = mountGlobalFileDrop({
+    label: 'Drop anywhere to open file',
+    onDragChange(active) {
+      if (active) {
+        stack.setAttribute('data-drag-over', 'true');
+        if (activeLabel) {
+          activeLabel.classList.remove(
+            'border-dashed',
+            'border-borderStrong',
+            'border-error',
+            'bg-surface',
+          );
+          activeLabel.classList.add('border-solid', 'border-brand', 'bg-brandSoft');
+        }
+      } else {
+        stack.removeAttribute('data-drag-over');
+        if (activeLabel) {
+          activeLabel.classList.remove('border-solid', 'border-brand', 'bg-brandSoft');
+          activeLabel.classList.add(
+            'border-dashed',
+            hasEmptyError ? 'border-error' : 'border-borderStrong',
+            'bg-surface',
+          );
+        }
+      }
+    },
+    onDrop(dropped) {
+      const rect = container.getBoundingClientRect();
+      if (rect.top < 0 || rect.bottom > window.innerHeight) {
+        container.scrollIntoView({
+          behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+          block: 'center',
+        });
+      }
+
+      if (activeLabel) {
+        stack.setAttribute('data-dropped', 'true');
+        window.setTimeout(() => {
+          stack.removeAttribute('data-dropped');
+          handleFile(dropped);
+        }, 120);
+      } else {
+        handleFile(dropped);
+      }
+    },
+  });
+
   renderEmptyState(false);
   wrapper.append(stack, alertSlot, privacyNote, statusRegion);
   container.appendChild(wrapper);
+
+  return cleanupGlobalDrop;
 }

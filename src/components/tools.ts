@@ -61,7 +61,7 @@ export const TOOLS: readonly ToolDefinition[] = [
     category: 'image',
     description: 'Reduce file size with adjustable quality and live size comparison.',
     formats: 'JPG, WebP',
-    href: null,
+    href: '/compress-image',
     icon: () => createCompressIcon({ size: 24 }),
   },
   {

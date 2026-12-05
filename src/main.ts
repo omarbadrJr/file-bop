@@ -34,9 +34,7 @@ if (themeSwitchEl) {
 }
 
 const dropzoneEl = document.querySelector<HTMLElement>('[data-homepage-dropzone]');
-if (dropzoneEl) {
-  mountHomepageDropzone(dropzoneEl);
-}
+const cleanupDropzone = dropzoneEl ? mountHomepageDropzone(dropzoneEl) : () => {};
 
 function mountFloatIcons(): void {
   const slots = document.querySelectorAll<HTMLElement>('[data-float-icon]');
@@ -147,6 +145,7 @@ const cleanupReveals = initScrollReveals();
 window.addEventListener(
   'pagehide',
   () => {
+    cleanupDropzone();
     cleanupLenis();
     cleanupHero();
     cleanupInteractions();
@@ -155,3 +154,143 @@ window.addEventListener(
   },
   { once: true },
 );
+
+if (import.meta.env.DEV) {
+  const previewParam = new URLSearchParams(window.location.search).get('3d-preview');
+  if (previewParam === 'operation') {
+    void (async () => {
+      const [{ OperationController }, { mountOperationAnimation }] = await Promise.all([
+        import('./operations/shared/operation-controller.ts'),
+        import('./components/operation-animation.ts'),
+      ]);
+
+      const overlay = document.createElement('div');
+      overlay.setAttribute('data-3d-preview-overlay', '');
+      overlay.className = 'fixed inset-0 z-50 flex items-center justify-center bg-ground p-6';
+
+      const card = document.createElement('div');
+      card.className =
+        'flex w-full max-w-xl flex-col gap-4 rounded-[14px] border border-borderStrong bg-surface p-5';
+
+      const header = document.createElement('div');
+      header.className = 'flex items-center justify-between gap-4';
+
+      const title = document.createElement('p');
+      title.className = 'font-display text-base font-semibold text-ink';
+      title.textContent = 'Operation Animation Harness';
+
+      const closeBtn = document.createElement('button');
+      closeBtn.type = 'button';
+      closeBtn.setAttribute('data-3d-preview-close', '');
+      closeBtn.className =
+        'cursor-pointer rounded-[6px] border border-borderStrong bg-recessed px-3 py-1.5 text-sm font-medium text-ink transition-colors hover:bg-surface';
+      closeBtn.textContent = 'Close';
+
+      const hostEl = document.createElement('div');
+      const actionsRow = document.createElement('div');
+      actionsRow.className = 'flex items-center gap-2';
+
+      const runBtn = document.createElement('button');
+      runBtn.type = 'button';
+      runBtn.setAttribute('data-3d-preview-run', '');
+      runBtn.className =
+        'cursor-pointer rounded-[10px] bg-brand px-4 py-2 text-sm font-semibold text-brandInk transition-colors hover:bg-brandHover';
+      runBtn.textContent = 'Run simulated';
+
+      header.append(title, closeBtn);
+      actionsRow.append(runBtn);
+      card.append(header, hostEl, actionsRow);
+      overlay.appendChild(card);
+      document.body.appendChild(overlay);
+
+      const controller = new OperationController<void, string>();
+      const animHandle = mountOperationAnimation(hostEl, {
+        controller,
+        scene: 'compression',
+        persistentStage: true,
+      });
+
+      runBtn.addEventListener('click', () => {
+        void controller.run(undefined, async (_input, ctx) => {
+          ctx.reportProgress({ ratio: null, label: 'Compressing image…' });
+          await new Promise<void>((resolve, reject) => {
+            const timer = window.setTimeout(resolve, 1600);
+            ctx.signal.addEventListener(
+              'abort',
+              () => {
+                window.clearTimeout(timer);
+                reject(new DOMException('Aborted', 'AbortError'));
+              },
+              { once: true },
+            );
+          });
+          return 'simulated-output';
+        });
+      });
+
+      closeBtn.addEventListener(
+        'click',
+        () => {
+          controller.reset();
+          animHandle.dispose();
+          overlay.remove();
+        },
+        { once: true },
+      );
+    })();
+  } else if (previewParam) {
+    void (async () => {
+      const mod = await import('./animations/3d/index.ts');
+      if (!(previewParam in mod.MODEL_PATHS)) return;
+
+      const modelId = previewParam as keyof typeof mod.MODEL_PATHS;
+      const attr = document.documentElement.getAttribute('data-theme');
+      const isDark =
+        attr === 'dark' ||
+        (attr !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+
+      const overlay = document.createElement('div');
+      overlay.setAttribute('data-3d-preview-overlay', '');
+      overlay.className =
+        'fixed inset-0 z-50 flex items-center justify-center bg-ground p-6';
+
+      const card = document.createElement('div');
+      card.className =
+        'flex w-full max-w-xl flex-col gap-3 rounded-[14px] border border-borderStrong bg-surface p-5';
+
+      const header = document.createElement('div');
+      header.className = 'flex items-center justify-between gap-4';
+
+      const title = document.createElement('p');
+      title.className = 'font-mono text-sm font-semibold text-ink';
+      title.textContent = `3D Preview: ${modelId}`;
+
+      const closeBtn = document.createElement('button');
+      closeBtn.type = 'button';
+      closeBtn.setAttribute('data-3d-preview-close', '');
+      closeBtn.className =
+        'cursor-pointer rounded-[6px] border border-borderStrong bg-recessed px-3 py-1.5 font-sans text-sm font-medium text-ink transition-colors hover:bg-surface';
+      closeBtn.textContent = 'Close';
+
+      const stage = document.createElement('div');
+      stage.setAttribute('data-3d-preview-stage', '');
+      stage.className = 'h-80 w-full overflow-hidden rounded-[10px] border border-borderSubtle bg-ground';
+
+      header.append(title, closeBtn);
+      card.append(header, stage);
+      overlay.appendChild(card);
+      document.body.appendChild(overlay);
+
+      const handle = await mod.mountModelPreview(stage, modelId, isDark ? 'dark' : 'light');
+
+      closeBtn.addEventListener(
+        'click',
+        () => {
+          handle.dispose();
+          overlay.remove();
+        },
+        { once: true },
+      );
+    })();
+  }
+}

@@ -300,3 +300,24 @@ export function createHtmlToMarkdownIcon(options?: IconOptions): SVGSVGElement {
 export function createFileMarkdownIcon(options?: IconOptions): SVGSVGElement {
   return createMarkdownToPdfIcon(options);
 }
+
+export function createVolumeOnIcon(options?: IconOptions): SVGSVGElement {
+  return createSvg(
+    [
+      { tag: 'path', attrs: { d: 'M3.5 8h2.8l3.7-3v10l-3.7-3H3.5a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z' } },
+      { tag: 'path', attrs: { d: 'M13.2 7.2a4 4 0 0 1 0 5.6' } },
+      { tag: 'path', attrs: { d: 'M15.6 5.2a6.8 6.8 0 0 1 0 9.6' } },
+    ],
+    options,
+  );
+}
+
+export function createVolumeOffIcon(options?: IconOptions): SVGSVGElement {
+  return createSvg(
+    [
+      { tag: 'path', attrs: { d: 'M3.5 8h2.8l3.7-3v10l-3.7-3H3.5a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z' } },
+      { tag: 'path', attrs: { d: 'm13 7.5 4.5 5M17.5 7.5l-4.5 5' } },
+    ],
+    options,
+  );
+}
