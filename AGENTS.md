@@ -29,6 +29,7 @@ Read these canonical docs before making architectural, visual, or scope decision
 | Build & Routing | Vite 6 (Multi-Page App — static HTML entry per tool in `vite.config.ts`) |
 | UI | Vanilla TypeScript + Semantic HTML |
 | Styling | UnoCSS (`presetWind3`) + CSS custom properties in `src/styles/tokens.css` |
+| Motion & Smooth Scroll | `animejs` (choreographed timelines & micro-interactions) + `lenis` (smooth scrolling), honoring `prefers-reduced-motion` |
 | Fonts | Self-hosted WOFF2 via `@fontsource-variable/bricolage-grotesque`, `@fontsource-variable/figtree`, `@fontsource-variable/jetbrains-mono` |
 | Image Engine | HTML5 Canvas API + `createImageBitmap` |
 | PDF Structure | `pdf-lib` *(fallback: `@cantoo/pdf-lib` if modern student PDFs hit parser issues)* — lazy-loaded |
@@ -39,7 +40,7 @@ Read these canonical docs before making architectural, visual, or scope decision
 
 **Do NOT introduce:**
 - Any frontend framework (React, Vue, Svelte, Preact, Solid, Astro, Next.js, etc.).
-- Any scroll/animation runtime (Lenis, `anime.js`, GSAP, Framer Motion) or icon library (Lucide, Heroicons, etc. — use custom inline SVGs in `src/components/icons.ts` per `docs/UI.md §8`). Use native scrolling and CSS transitions honoring `prefers-reduced-motion`.
+- Any third-party animation/scroll runtime other than `animejs` and `lenis` (no GSAP, Framer Motion) or icon library (Lucide, Heroicons, etc. — use custom inline SVGs in `src/components/icons.ts` per `docs/UI.md §8`). All motion must honor `prefers-reduced-motion`.
 - Any backend, Cloudflare Worker, database, R2/S3 storage, auth, analytics, or third-party CDN (including Google Fonts).
 - Any new dependency without first justifying why Vanilla TS + Browser APIs cannot solve it cleanly.
 
@@ -58,6 +59,7 @@ FileBop/
 │   └── logo-mark*.svg        # Light, dark, and monochrome SVG marks
 ├── src/
 │   ├── main.ts               # Homepage entry (fonts, UnoCSS, tokens, theme toggle)
+│   ├── animations/           # Anime.js timelines, scroll reveals, and Lenis smooth scroll
 │   ├── styles/tokens.css     # Exact light/dark CSS variables mapped in uno.config.ts
 │   ├── components/           # Reusable Vanilla TS UI primitives (Dropzone, FileList, Dialog, Toast)
 │   ├── features/

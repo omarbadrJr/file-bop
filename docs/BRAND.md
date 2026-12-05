@@ -145,10 +145,10 @@ FileBop is an **Operate-first** utility: the tool workspace and dropzone are the
   - `--radius-full: 9999px` (status pills, toggle switches)
 
 ### Motion
-- **Native scrolling only** — no smooth-scroll hijackers (no Lenis).
-- **CSS transitions only** — no heavy JS animation runtimes (no `anime.js`).
-- Keep interactive feedback crisp: `120ms–180ms cubic-bezier(0.2, 0, 0, 1)` for hover, focus, dropzone drag-over, and page reorder shifts.
-- **Mandatory Reduced Motion:** Wrap all non-essential transitions and transforms in `@media (prefers-reduced-motion: reduce)` fallbacks (instant state changes, zero bounce).
+- **Smooth scrolling:** `lenis` (single instance, bypassed under `prefers-reduced-motion`, never blocking dialogs or keyboard navigation).
+- **Choreographed motion:** `animejs` for coordinated hero entrance sequences, staggered tool/directory reveals, and interactive dropzone/filter transitions, paired with CSS transitions for lightweight hover/press states.
+- **Easing & timing:** Smooth `cubic-bezier(0.22, 1, 0.36, 1)` curves (`120ms–180ms` for interactive feedback, `~1.6s` total for initial hero choreography). No exaggerated bounce or elastic overshoot.
+- **Mandatory Reduced Motion:** All `animejs` timelines, `lenis` smoothing, floating desktop accents, and CSS transitions are bypassed or instant when `@media (prefers-reduced-motion: reduce)` is active.
 
 ---
 

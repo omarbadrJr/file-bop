@@ -17,7 +17,7 @@
 
 - An **Operate** product. People arrive to finish one task (crop, merge, convert). The tool is the hero; marketing is one headline.
 - Visual world: paper stationery on a studio workbench. Paper-white grounds, solid ink type, flat surfaces with crisp 1px edges, and color that always means something (action, category, or status).
-- **One signature detail, used only in the dropzone:** a second sheet behind the dropzone, tilted −2°, echoing the logo's tilted back sheet. Dropped files "land" on it. Everything else stays quiet and precise.
+- **One signature detail, used only in the dropzone:** a playful layered paper stack behind the homepage dropzone echoing Logo Concept #2 — Mint (`--sticker-mint`) tilted −2.2° at bottom-left and Marigold (`--sticker-marigold`) tilted +1.8° at top-right (decorative fills only, zero text on them, motionless under `prefers-reduced-motion`). Everything else stays quiet and precise.
 - Honest by default: no fake progress, no unverified claims, nothing shown as working before it works.
 
 ---
@@ -58,7 +58,7 @@ Faces (self-hosted, already imported in `src/main.ts`): `font-display` is Bricol
 
 | Role | Classes |
 |---|---|
-| Hero h1 (homepage only) | `font-display font-bold text-[clamp(2rem,4vw,3rem)] leading-[1.1] tracking-[-0.03em] text-balance` |
+| Hero h1 (homepage only) | `font-display font-bold text-[clamp(2.8rem,7vw,5.25rem)] leading-[0.96] tracking-[-0.04em] text-balance` |
 | Tool page h1 | `font-display font-bold text-[1.75rem] leading-[1.2] tracking-[-0.02em] text-balance` |
 | Section h2 | `font-display font-semibold text-[1.375rem] leading-[1.25] tracking-[-0.015em]` |
 | Row or card title h3 | `font-display font-semibold text-base` |
@@ -97,9 +97,11 @@ Rules:
 
 ### 6.2 Homepage (`/`)
 Sections, in this order and nothing else:
-1. **Hero.** `lg:grid lg:grid-cols-12 lg:gap-12 lg:items-center`. Left (`lg:col-span-7`): the h1 and subcopy from §10. Right (`lg:col-span-5`): the universal dropzone (§7.2) with the title "Drop an image, PDF, or Markdown", a formats line ("JPG, PNG, WebP, PDF, MD or HTML"), and the privacy line. On mobile everything stacks, with the dropzone after the subcopy.
+1. **Hero Stage.** `mx-auto max-w-[960px] text-center`. Oversized 3-line kinetic display `h1` with a drawable accent underline swoosh and concise subcopy (`max-w-[54ch] mx-auto`) from §10, directly above the **Giant Focal Dropzone** (`max-w-[780px] mx-auto`, `min-h-[240px] sm:min-h-[300px]`, `rounded-[18px]`) flanked by the Mint and Marigold tilted back sheets (which fan outward as you scroll), with a magnetic Cobalt Ink `"Choose a file"` CTA visual, three category format chips (`JPG, PNG, WebP` / `PDF` / `MD, HTML`), and the privacy line below. On desktop, subtle SVG drafting arcs connect 4 oversized floating studio file cards (`JPG`, `PDF`, `MD`, geometric Cobalt/Marigold stack) in the outer margins.
 2. **After a drop.** The dropzone's content is replaced by a panel showing the file name (truncated), size, and kind, then the matching tools as tool rows (§7.3), and a secondary button "Choose a different file". How the file reaches the tool page is still open: see §13.
-3. **Tool directory.** Three sections: `Image tools`, `PDF tools`, then `Markdown tools`. Each has an h2 and a list of tool rows (§7.3): two columns of rows on desktop, one on mobile.
+3. **Pinned Scroll-Driven Workflow Stage (`#how-it-works`).** Between the hero and the directory: on desktop (`lg:h-[210vh]` outer container with a sticky `lg:top-14 lg:h-[calc(100dvh-3.5rem)]` stage; un-pinned cleanly on mobile and under `prefers-reduced-motion`), an oversized kinetic background watermark glides horizontally while Anime.js v5 `onScroll` scrubs `svg.createDrawable`, `svg.createMotionPath`, a rotating engine ring, and a drawable export checkmark across the 3 narrative lines (*Drop any file locally → Process right in memory → Save straight to disk*).
+4. **Kinetic Scroll Ribbon.** A full-bleed tilted Cobalt Ink band bridging the storytelling stage into the directory with scroll-scrubbed horizontal typography.
+5. **Tool directory.** `mx-auto max-w-[1120px]`. Opens with an interactive **category filter bar** (`All tools`, `Images`, `PDF`, `Markdown`) so users can browse all sections or focus on one category. Each category section (`Image tools`, `PDF tools`, `Markdown tools`) has a bold color-anchored header (short `24px × 6px` rounded category bar + `h2` + plain count such as `4 tools`), followed by clean 2-column tool rows (`sm:grid-cols-2`) with subtle 3D tilt-up entrances.
 
 No stats strip, testimonials, "how it works" steps, feature cards, pricing, or FAQ.
 
@@ -149,7 +151,7 @@ Build each component once in `src/components/` and reuse it. Never restyle a com
 ### 7.2 Dropzone (the signature)
 - Structure: a `<label>` wrapping a visually hidden `<input type="file">` with the correct `accept`, plus `multiple` where the tool supports it. Click, keyboard, and screen readers then all work through the native input. Drag-and-drop handlers go on the label.
 - Look: `bg-surface`, a 2px dashed `border-borderStrong` edge, `rounded-[14px]`, min-height 240px on desktop and 180px on mobile.
-- Behind it sits the **back sheet**: a `::before` pseudo-element the same size, `bg-recessed` with a `border-borderSubtle` edge and `rounded-[14px]`, rotated −2° around its center so about 6px shows at the left and bottom.
+- Behind the homepage stage sit two **back sheets** (`.dropzone-stage`): `::before` in Mint (`--sticker-mint`) rotated −2.2° and `::after` in Marigold (`--sticker-marigold`) rotated +1.8°, fanning outward to −3.8° and +3.2° on drag-over over 180ms `var(--ease-crisp)` (motionless under `prefers-reduced-motion`). On tool subpages, a single `bg-recessed` back sheet suffices.
 - Content: the dropzone glyph (§8), a title ("Drop a PDF here", "Drop an image here", or on the homepage "Drop any image or PDF"), "or choose a file" as part of the label, and the formats line in `text-muted text-sm`.
 - States:
 
@@ -234,11 +236,14 @@ Build each component once in `src/components/` and reuse it. Never restyle a com
 
 ## 9. Motion
 
-- Durations: 120ms for hover and press, 180ms for drag-over and panel swaps. Easing: `var(--ease-crisp)`. No bounce, spring, or overshoot.
-- Animate `transform` and `opacity` only; color and border changes may use `transition-colors`. Never use `transition: all`; list the properties.
-- No scroll-triggered reveals, no page-load entrance animations, no looping decoration.
-- The only expressive moment: the back sheet tilting on drag-over and the file "landing" on drop.
-- With `prefers-reduced-motion: reduce`, nothing moves and state changes are instant. The global rule for this is already in `tokens.css`.
+FileBop uses a modular motion system under `src/animations/` powered by `animejs` + `lenis`, paired with CSS hover/focus transitions:
+- **Easing:** `cubic-bezier(0.22, 1, 0.36, 1)` for entrance and reveal choreography; `var(--ease-crisp)` for 120ms–180ms interactive hover, drag-over, and drop-settle transitions. No exaggerated bounce or elastic overshoot.
+- **Hero entrance (`hero-entrance.ts`):** Coordinated `animejs` timeline running once on initial load: header logo/nav settle → masked 3-line kinetic word reveal (`translateY: 115% → 0%`, accessible `aria-label` on `<h1>` with `aria-hidden` word spans) → drawable underline swoosh & SVG drafting arcs → subcopy → giant focal dropzone, magnetic Cobalt CTA, and format chips. On scroll, the 3 headline lines split horizontally in opposite directions and the dropzone back sheets fan outward (`--fan: 0 → 1`). Dropzone interactions remain active immediately.
+- **Desktop-only floating studio cards & magnetic CTA (`interactions.ts`):** 4 oversized brand-colored studio file cards in the outer hero margins (`hidden lg:block`, `aria-hidden="true"`, `pointer-events-none`) with dramatic spring-like entrance, independent continuous float/rotate loops, multi-depth scroll parallax (`onScroll({ sync })`), and pointer parallax (`±12px`) on an outer wrapper; plus a magnetic hover pull (`±10px`) on `[data-magnetic]` CTAs — disabled on mobile/tablet and under `prefers-reduced-motion`.
+- **Pinned scroll-driven workflow & kinetic ribbon (`workflow-story.ts`):** On desktop, `#how-it-works` pins cleanly inside `lg:h-[210vh]` while `onScroll({ sync })` scrubs the horizontal watermark, `svg.createDrawable` path, `svg.createMotionPath` packet, rotating engine ring, drawable export checkmark, and 3 narrative steps, followed by a full-bleed tilted Cobalt Ink kinetic scroll ribbon.
+- **Scroll & state transitions (`scroll-reveals.ts`):** `IntersectionObserver` triggers staggered 3D tilt-up reveals for the directory filter bar, animated `scaleX` section color bars, headings, and tool rows; category filter switches and dropzone state transitions (`empty` ↔ `matched`) animate smoothly via `animejs`.
+- **Smooth scrolling (`lenis.ts`):** Single `Lenis` instance with clean `requestAnimationFrame` lifecycle, `2px` GPU-composited scroll-progress ribbon under the sticky header, `pagehide` cleanup, and smooth anchor scrolling (excluding `#main` skip link).
+- **Mandatory reduced motion:** When `prefers-reduced-motion: reduce` is active, `lenis`, `hero-entrance`, `scroll-reveals`, floating loops, and CSS motion are bypassed immediately so all content is visible and usable at rest.
 
 ---
 
@@ -297,7 +302,7 @@ Don't ship any of these unless this file is first updated with a reason:
 - Identical bordered cards for everything; icons in tinted rounded squares; a category chip on every item; colored left-border cards; cards inside cards.
 - Glass effects and backdrop blur; fake browser or window chrome in the UI.
 - All-caps or letter-spaced eyebrow labels; mono for labels or decoration; middle-dot metadata strings (`A · B · C`); `WORD — fragment` labels; arrows (→) glued to links or buttons; decorative 01 / 02 / 03.
-- Fade-up-on-scroll, bounce easing, count-up numbers, animation libraries.
+- Bounce or elastic easing, count-up numbers.
 - Placeholder avatars, stock photos, 3D blobs, emoji used as icons.
 
 ---
