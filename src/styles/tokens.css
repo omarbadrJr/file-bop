@@ -118,6 +118,8 @@ html {
   color: var(--text-primary);
   font-family: "Figtree Variable", system-ui, -apple-system, sans-serif;
   line-height: 1.55;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -144,11 +146,59 @@ h3 {
   outline-offset: 2px;
 }
 
+/* Signature dropzone: tilted back sheet echoing the logo */
+.dropzone-stack {
+  position: relative;
+  isolation: isolate;
+}
+
+.dropzone-stack::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: var(--radius-lg);
+  background-color: var(--bg-recessed);
+  border: 1px solid var(--border-subtle);
+  transform: rotate(-2deg) translate(-4px, 4px);
+  transform-origin: center;
+  transition: transform 180ms var(--ease-crisp);
+  pointer-events: none;
+}
+
+.dropzone-stack[data-drag-over="true"]::before {
+  transform: rotate(-4deg) translate(-6px, 6px);
+}
+
+.dropzone-surface {
+  transition:
+    border-color 120ms var(--ease-crisp),
+    background-color 120ms var(--ease-crisp),
+    transform 120ms var(--ease-crisp);
+}
+
+.dropzone-surface:focus-within {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: 2px;
+}
+
+.dropzone-stack[data-dropped="true"] .dropzone-surface {
+  transform: translateY(2px);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
+  }
+
+  .dropzone-stack[data-drag-over="true"]::before {
+    transform: rotate(-2deg) translate(-4px, 4px);
+  }
+
+  .dropzone-stack[data-dropped="true"] .dropzone-surface {
+    transform: none;
   }
 }

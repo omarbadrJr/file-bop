@@ -316,15 +316,7 @@ Still open (decide before building):
 
 ## 14. Current homepage gaps (backlog from the 2026-12-04 audit)
 
-`index.html` was written before this file and doesn't comply yet:
-- The hero has no dropzone, uses a pill badge above the h1, and the subcopy says "no limits".
-- Tool cards are `<article>`s, not links. Each has a redundant category chip, and phase labels ("4 tools · Phase 1", "5 tools · Phase 2") are shown to users.
-- The header uses `bg-ground/95` (which builds opaque) plus `backdrop-blur-sm`.
-- The theme control is a text button reading "Theme: System", and the theme applies after first paint, so a saved theme flashes.
-- The footer uses mono and `—` / `·` patterns.
-- Missing: skip link, `theme-color` meta tags, `scroll-mt` on anchor targets, `text-balance` on the h1, `translate="no"` on the wordmark, and global `touch-action`.
-
-Remove an item from this list in the same change that fixes it.
+All items from the 2026-12-04 homepage audit have been resolved on `feat/homepage-ui`. Keep this section for any new UI drift discovered in future audits.
 
 ---
 
