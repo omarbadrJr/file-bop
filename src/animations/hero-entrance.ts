@@ -65,6 +65,7 @@ export function initHeroEntrance(): () => void {
   initialized = true;
 
   const desktop = isDesktopViewport();
+  const amp = desktop ? 1 : 0.55;
   const heroSection = document.querySelector<HTMLElement>('[data-anim="hero-section"]');
   const navLogo = document.querySelector<HTMLElement>('[data-anim="nav-logo"]');
   const navItems = Array.from(document.querySelectorAll<HTMLElement>('[data-anim="nav-item"]'));
@@ -79,15 +80,15 @@ export function initHeroEntrance(): () => void {
   const heroDropzone = document.querySelector<HTMLElement>('[data-anim="hero-dropzone"]');
   const heroCta = document.querySelector<HTMLElement>('[data-anim="hero-cta"]');
   const heroChips = Array.from(document.querySelectorAll<HTMLElement>('[data-anim="hero-chip"]'));
-  const guidePaths = desktop
-    ? Array.from(document.querySelectorAll<SVGPathElement>('[data-anim="hero-guide-path"]'))
-    : [];
-  const floatAccents = desktop
-    ? Array.from(document.querySelectorAll<HTMLElement>('[data-anim="float-accent"]'))
-    : [];
-  const floatParallaxWrappers = desktop
-    ? Array.from(document.querySelectorAll<HTMLElement>('[data-anim="float-parallax"]'))
-    : [];
+  const guidePaths = Array.from(
+    document.querySelectorAll<SVGPathElement>('[data-anim="hero-guide-path"]'),
+  );
+  const floatAccents = Array.from(
+    document.querySelectorAll<HTMLElement>('[data-anim="float-accent"]'),
+  );
+  const floatParallaxWrappers = Array.from(
+    document.querySelectorAll<HTMLElement>('[data-anim="float-parallax"]'),
+  );
 
   const wordSpans = heroTitle ? splitMaskedLines(heroTitle) : [];
 
@@ -253,35 +254,63 @@ export function initHeroEntrance(): () => void {
         rotate: [-10, 0],
         duration: 760,
         delay: stagger(100),
-        onComplete: () => {
-          const floatConfigs = [
-            { y: -14, rotate: -5, duration: 4200 },
-            { y: 16, rotate: 6, duration: 5000 },
-            { y: -15, rotate: 5, duration: 4600 },
-            { y: 12, rotate: -6, duration: 5600 },
-          ];
-          floatAccents.forEach((el, idx) => {
-            const cfg = floatConfigs[idx % floatConfigs.length];
-            if (!cfg) return;
-            floatLoops.push(
-              animate(el, {
-                translateY: [0, cfg.y],
-                rotate: [0, cfg.rotate],
-                duration: cfg.duration,
-                ease: 'inOutSine',
-                alternate: true,
-                loop: true,
-              }),
-            );
-          });
-        },
       },
       780,
     );
+
+    timeline.call(() => {
+      const floatConfigs = [
+        {
+          x: [0, 14 * amp, -8 * amp, 0],
+          y: [0, -22 * amp, -8 * amp, 0],
+          rotate: [0, -7, 4, 0],
+          scale: [1, 1.03, 0.98, 1],
+          duration: 3600,
+        },
+        {
+          x: [0, -14 * amp, 10 * amp, 0],
+          y: [0, 20 * amp, -10 * amp, 0],
+          rotate: [0, 8, -5, 0],
+          scale: [1, 0.98, 1.03, 1],
+          duration: 4100,
+        },
+        {
+          x: [0, -16 * amp, 8 * amp, 0],
+          y: [0, -24 * amp, -6 * amp, 0],
+          rotate: [0, 7, -4, 0],
+          scale: [1, 1.03, 0.98, 1],
+          duration: 3400,
+        },
+        {
+          x: [0, 14 * amp, -10 * amp, 0],
+          y: [0, 18 * amp, -12 * amp, 0],
+          rotate: [0, -8, 5, 0],
+          scale: [1, 0.98, 1.03, 1],
+          duration: 4300,
+        },
+      ];
+
+      floatAccents.forEach((el, idx) => {
+        const cfg = floatConfigs[idx % floatConfigs.length];
+        if (!cfg) return;
+        floatLoops.push(
+          animate(el, {
+            translateX: cfg.x,
+            translateY: cfg.y,
+            rotate: cfg.rotate,
+            scale: cfg.scale,
+            duration: cfg.duration,
+            ease: 'inOutSine',
+            alternate: true,
+            loop: true,
+          }),
+        );
+      });
+    }, 1550);
   }
 
-  // Desktop scroll choreography: opposite-direction headline split, multi-depth card parallax, and dropzone sheet fan
-  if (desktop && heroSection) {
+  // Scroll choreography across all screen sizes (scaled amplitudes on mobile/tablet)
+  if (heroSection) {
     const heroScrollCfg = onScroll({
       target: heroSection,
       enter: 'top top',
@@ -292,7 +321,7 @@ export function initHeroEntrance(): () => void {
     if (heroLine0) {
       scrollAnims.push(
         animate(heroLine0, {
-          translateX: [0, -56],
+          translateX: [0, -56 * amp],
           ease: 'linear',
           autoplay: heroScrollCfg,
         }),
@@ -302,7 +331,7 @@ export function initHeroEntrance(): () => void {
     if (heroLine1) {
       scrollAnims.push(
         animate(heroLine1, {
-          scale: [1, 1.035],
+          scale: [1, 1 + 0.035 * amp],
           ease: 'linear',
           autoplay: heroScrollCfg,
         }),
@@ -312,7 +341,7 @@ export function initHeroEntrance(): () => void {
     if (heroLine2) {
       scrollAnims.push(
         animate(heroLine2, {
-          translateX: [0, 56],
+          translateX: [0, 56 * amp],
           ease: 'linear',
           autoplay: heroScrollCfg,
         }),
@@ -330,9 +359,9 @@ export function initHeroEntrance(): () => void {
       );
     }
 
-    const depths = [-85, 65, -105, 75];
+    const depths = [-85 * amp, 65 * amp, -105 * amp, 75 * amp];
     floatParallaxWrappers.forEach((wrapper, idx) => {
-      const yShift = depths[idx % depths.length] ?? -60;
+      const yShift = depths[idx % depths.length] ?? -60 * amp;
       scrollAnims.push(
         animate(wrapper, {
           translateY: [0, yShift],
@@ -348,7 +377,7 @@ export function initHeroEntrance(): () => void {
     });
   }
 
-  // Desktop pointer parallax (±12px) on outer float-parallax wrappers
+  // Mouse pointer parallax (±12px desktop / ±6.6px smaller viewports) on outer float-parallax wrappers
   let pointerRaf = 0;
   let lastClientX = 0;
   let lastClientY = 0;
@@ -364,9 +393,9 @@ export function initHeroEntrance(): () => void {
     const clampedX = Math.max(-1, Math.min(1, normX));
     const clampedY = Math.max(-1, Math.min(1, normY));
 
-    const factors = [12, -9, -12, 10];
+    const factors = [12 * amp, -9 * amp, -12 * amp, 10 * amp];
     floatParallaxWrappers.forEach((wrapper, idx) => {
-      const factor = factors[idx % factors.length] ?? 8;
+      const factor = factors[idx % factors.length] ?? 8 * amp;
       wrapper.style.marginLeft = `${(clampedX * factor).toFixed(1)}px`;
       wrapper.style.marginTop = `${(clampedY * factor).toFixed(1)}px`;
     });
@@ -381,7 +410,7 @@ export function initHeroEntrance(): () => void {
     }
   };
 
-  if (desktop && heroSection && floatParallaxWrappers.length) {
+  if (heroSection && floatParallaxWrappers.length) {
     heroSection.addEventListener('pointermove', onPointerMove);
   }
 
@@ -396,7 +425,7 @@ export function initHeroEntrance(): () => void {
     if (pointerRaf) {
       window.cancelAnimationFrame(pointerRaf);
     }
-    if (desktop && heroSection) {
+    if (heroSection) {
       heroSection.removeEventListener('pointermove', onPointerMove);
     }
   };

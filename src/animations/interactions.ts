@@ -1,8 +1,8 @@
 import { animate, spring } from 'animejs';
-import { isDesktopViewport, prefersReducedMotion } from './animation-config.ts';
+import { prefersReducedMotion } from './animation-config.ts';
 
 export function initInteractions(): () => void {
-  if (prefersReducedMotion() || !isDesktopViewport()) {
+  if (prefersReducedMotion()) {
     return () => {};
   }
 
