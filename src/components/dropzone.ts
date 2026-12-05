@@ -1,0 +1,259 @@
+import { formatFileSize } from '../utils/format-size.ts';
+import {
+  createAlertIcon,
+  createDropzoneIcon,
+  createFileImageIcon,
+  createFilePdfIcon,
+} from './icons.ts';
+import { getToolsForFileKind, renderToolRow, type ToolCategory } from './tools.ts';
+
+const SUPPORTED_MIME: Readonly<Record<string, ToolCategory>> = {
+  'image/jpeg': 'image',
+  'image/png': 'image',
+  'image/webp': 'image',
+  'application/pdf': 'pdf',
+};
+
+const SUPPORTED_EXT: Readonly<Record<string, ToolCategory>> = {
+  jpg: 'image',
+  jpeg: 'image',
+  png: 'image',
+  webp: 'image',
+  pdf: 'pdf',
+};
+
+function getExtension(filename: string): string {
+  const dot = filename.lastIndexOf('.');
+  if (dot <= 0 || dot === filename.length - 1) {
+    return '';
+  }
+  return filename.slice(dot + 1).toLowerCase();
+}
+
+function detectFileKind(file: File): ToolCategory | null {
+  const byMime = SUPPORTED_MIME[file.type.toLowerCase()];
+  if (byMime) {
+    return byMime;
+  }
+  const ext = getExtension(file.name);
+  return SUPPORTED_EXT[ext] ?? null;
+}
+
+export function mountHomepageDropzone(container: HTMLElement): void {
+  container.textContent = '';
+
+  const wrapper = document.createElement('div');
+  wrapper.className = 'space-y-3';
+
+  const stack = document.createElement('div');
+  stack.className = 'dropzone-stack';
+
+  const statusRegion = document.createElement('p');
+  statusRegion.className = 'sr-only';
+  statusRegion.setAttribute('aria-live', 'polite');
+
+  const alertSlot = document.createElement('div');
+
+  const privacyNote = document.createElement('p');
+  privacyNote.className = 'text-sm text-muted';
+  privacyNote.textContent = 'Processed on your device. Never uploaded.';
+
+  let dragDepth = 0;
+
+  function clearAlert(): void {
+    alertSlot.textContent = '';
+  }
+
+  function showError(message: string): void {
+    alertSlot.textContent = '';
+    const box = document.createElement('div');
+    box.setAttribute('role', 'alert');
+    box.className = 'flex items-start gap-2.5 rounded-[10px] bg-errorBg p-3 text-sm text-error';
+
+    const icon = createAlertIcon({ size: 20, className: 'mt-0.5 shrink-0' });
+    const text = document.createElement('span');
+    text.textContent = message;
+
+    box.append(icon, text);
+    alertSlot.appendChild(box);
+  }
+
+  function renderEmptyState(hasError = false): void {
+    stack.textContent = '';
+    stack.removeAttribute('data-drag-over');
+    stack.removeAttribute('data-dropped');
+
+    const label = document.createElement('label');
+    label.className = [
+      'dropzone-surface flex min-h-[180px] sm:min-h-[240px] w-full cursor-pointer flex-col items-center justify-center rounded-[14px] border-2 border-dashed bg-surface px-6 py-8 text-center',
+      hasError ? 'border-error' : 'border-borderStrong hover:border-brand',
+    ].join(' ');
+
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/jpeg,image/png,image/webp,application/pdf,.jpg,.jpeg,.png,.webp,.pdf';
+    input.className = 'sr-only';
+
+    const glyph = createDropzoneIcon({ size: 24, className: 'mb-3 text-brand' });
+
+    const title = document.createElement('span');
+    title.className = 'font-display text-lg font-semibold text-ink';
+    title.textContent = 'Drop any image or PDF';
+
+    const secondary = document.createElement('span');
+    secondary.className = 'mt-1 text-sm font-medium text-brand';
+    secondary.textContent = 'or choose a file';
+
+    const formats = document.createElement('span');
+    formats.className = 'mt-3 text-sm text-muted';
+    formats.textContent = 'JPG, PNG, WebP or PDF';
+
+    input.addEventListener('change', () => {
+      const selected = input.files?.[0];
+      if (selected) {
+        handleFile(selected);
+      }
+      input.value = '';
+    });
+
+    label.addEventListener('dragenter', (event) => {
+      event.preventDefault();
+      dragDepth += 1;
+      stack.setAttribute('data-drag-over', 'true');
+      label.classList.remove('border-dashed', 'border-borderStrong', 'border-error', 'bg-surface');
+      label.classList.add('border-solid', 'border-brand', 'bg-brandSoft');
+    });
+
+    label.addEventListener('dragover', (event) => {
+      event.preventDefault();
+      if (event.dataTransfer) {
+        event.dataTransfer.dropEffect = 'copy';
+      }
+    });
+
+    label.addEventListener('dragleave', (event) => {
+      event.preventDefault();
+      dragDepth = Math.max(0, dragDepth - 1);
+      if (dragDepth === 0) {
+        stack.removeAttribute('data-drag-over');
+        label.classList.remove('border-solid', 'border-brand', 'bg-brandSoft');
+        label.classList.add('border-dashed', 'border-borderStrong', 'bg-surface');
+      }
+    });
+
+    label.addEventListener('drop', (event) => {
+      event.preventDefault();
+      dragDepth = 0;
+      stack.removeAttribute('data-drag-over');
+      label.classList.remove('border-solid', 'border-brand', 'bg-brandSoft');
+      label.classList.add('border-dashed', 'border-borderStrong', 'bg-surface');
+
+      const dropped = event.dataTransfer?.files?.[0];
+      if (dropped) {
+        stack.setAttribute('data-dropped', 'true');
+        window.setTimeout(() => {
+          stack.removeAttribute('data-dropped');
+          handleFile(dropped);
+        }, 120);
+      }
+    });
+
+    label.append(input, glyph, title, secondary, formats);
+    stack.appendChild(label);
+  }
+
+  function renderMatchedState(file: File, kind: ToolCategory): void {
+    stack.textContent = '';
+    stack.removeAttribute('data-drag-over');
+    stack.removeAttribute('data-dropped');
+    clearAlert();
+
+    const panel = document.createElement('div');
+    panel.className =
+      'dropzone-surface rounded-[14px] border border-borderSubtle bg-surface p-5 text-left';
+
+    const fileHeader = document.createElement('div');
+    fileHeader.className = 'flex items-center gap-3 border-b border-borderSubtle pb-3.5';
+
+    const kindBadge = document.createElement('span');
+    kindBadge.className =
+      kind === 'image' ? 'shrink-0 text-image' : 'shrink-0 text-pdf';
+    kindBadge.appendChild(
+      kind === 'image' ? createFileImageIcon({ size: 24 }) : createFilePdfIcon({ size: 24 }),
+    );
+
+    const fileMeta = document.createElement('div');
+    fileMeta.className = 'min-w-0 flex-1';
+
+    const fileName = document.createElement('p');
+    fileName.className = 'm-0 truncate text-sm font-semibold text-ink';
+    fileName.title = file.name;
+    fileName.textContent = file.name;
+
+    const fileDetails = document.createElement('p');
+    fileDetails.className = 'm-0 mt-0.5 flex items-center gap-2 text-xs text-muted';
+
+    const kindText = document.createElement('span');
+    kindText.textContent = kind === 'image' ? 'Image' : 'PDF';
+
+    const sizeText = document.createElement('span');
+    sizeText.className = 'font-mono tabular-nums';
+    sizeText.textContent = formatFileSize(file.size);
+
+    fileDetails.append(kindText, sizeText);
+    fileMeta.append(fileName, fileDetails);
+    fileHeader.append(kindBadge, fileMeta);
+
+    const toolsHeading = document.createElement('p');
+    toolsHeading.className = 'm-0 mt-3.5 text-sm font-medium text-ink';
+    toolsHeading.textContent =
+      kind === 'image' ? 'Matching image tools' : 'Matching PDF tools';
+
+    const list = document.createElement('div');
+    list.className = 'mt-2 flex flex-col gap-1';
+
+    const matchingTools = getToolsForFileKind(kind);
+    for (const tool of matchingTools) {
+      list.appendChild(renderToolRow(tool, true));
+    }
+
+    const actions = document.createElement('div');
+    actions.className = 'mt-4 pt-3 border-t border-borderSubtle';
+
+    const resetBtn = document.createElement('button');
+    resetBtn.type = 'button';
+    resetBtn.className =
+      'inline-flex h-10 cursor-pointer items-center justify-center rounded-[10px] border border-borderStrong bg-surface px-4 font-sans text-sm font-medium text-ink transition-colors hover:bg-recessed active:translate-y-px';
+    resetBtn.textContent = 'Choose a different file';
+    resetBtn.addEventListener('click', () => {
+      renderEmptyState(false);
+      statusRegion.textContent = 'File cleared. Ready to choose another file.';
+      stack.querySelector<HTMLInputElement>('input[type="file"]')?.focus();
+    });
+
+    actions.appendChild(resetBtn);
+    panel.append(fileHeader, toolsHeading, list, actions);
+    stack.appendChild(panel);
+
+    statusRegion.textContent = `${file.name} selected. Showing ${matchingTools.length} matching tools.`;
+  }
+
+  function handleFile(file: File): void {
+    const kind = detectFileKind(file);
+    if (!kind) {
+      const ext = getExtension(file.name);
+      const extLabel = ext ? `.${ext}` : 'these';
+      renderEmptyState(true);
+      showError(
+        `FileBop doesn't open ${extLabel} files yet. Supported formats: JPG, PNG, WebP and PDF.`,
+      );
+      return;
+    }
+
+    renderMatchedState(file, kind);
+  }
+
+  renderEmptyState(false);
+  wrapper.append(stack, alertSlot, privacyNote, statusRegion);
+  container.appendChild(wrapper);
+}
