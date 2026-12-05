@@ -1,3 +1,4 @@
+import { animateDropzoneTransition } from '../animations/scroll-reveals.ts';
 import { formatFileSize } from '../utils/format-size.ts';
 import {
   createAlertIcon,
@@ -51,10 +52,10 @@ export function mountHomepageDropzone(container: HTMLElement): void {
   container.textContent = '';
 
   const wrapper = document.createElement('div');
-  wrapper.className = 'space-y-3';
+  wrapper.className = 'space-y-4';
 
   const stack = document.createElement('div');
-  stack.className = 'dropzone-stack';
+  stack.className = 'dropzone-stage';
 
   const statusRegion = document.createElement('p');
   statusRegion.className = 'sr-only';
@@ -63,7 +64,7 @@ export function mountHomepageDropzone(container: HTMLElement): void {
   const alertSlot = document.createElement('div');
 
   const privacyNote = document.createElement('p');
-  privacyNote.className = 'text-sm text-muted';
+  privacyNote.className = 'text-center text-sm text-muted';
   privacyNote.textContent = 'Processed on your device. Never uploaded.';
 
   let dragDepth = 0;
@@ -93,7 +94,7 @@ export function mountHomepageDropzone(container: HTMLElement): void {
 
     const label = document.createElement('label');
     label.className = [
-      'dropzone-surface flex min-h-[180px] sm:min-h-[240px] w-full cursor-pointer flex-col items-center justify-center rounded-[14px] border-2 border-dashed bg-surface px-6 py-8 text-center',
+      'dropzone-surface flex min-h-[240px] sm:min-h-[300px] w-full cursor-pointer flex-col items-center justify-center rounded-[18px] border-2 border-dashed bg-surface px-6 py-10 sm:px-10 sm:py-12 text-center',
       hasError ? 'border-error' : 'border-borderStrong hover:border-brand',
     ].join(' ');
 
@@ -103,19 +104,44 @@ export function mountHomepageDropzone(container: HTMLElement): void {
       'image/jpeg,image/png,image/webp,application/pdf,text/markdown,text/html,.jpg,.jpeg,.png,.webp,.pdf,.md,.markdown,.html,.htm';
     input.className = 'sr-only';
 
-    const glyph = createDropzoneIcon({ size: 24, className: 'mb-3 text-brand' });
+    const glyph = createDropzoneIcon({ size: 24, className: 'mb-4 text-brand' });
 
     const title = document.createElement('span');
-    title.className = 'font-display text-lg font-semibold text-ink';
+    title.className = 'font-display text-xl sm:text-2xl font-bold tracking-[-0.02em] text-ink';
     title.textContent = 'Drop an image, PDF, or Markdown';
 
-    const secondary = document.createElement('span');
-    secondary.className = 'mt-1 text-sm font-medium text-brand';
-    secondary.textContent = 'or choose a file';
+    const cta = document.createElement('span');
+    cta.setAttribute('data-anim', 'hero-cta');
+    cta.setAttribute('data-magnetic', '');
+    cta.className =
+      'mt-5 inline-flex h-11 items-center justify-center rounded-[10px] bg-brand px-6 font-sans text-sm font-semibold text-brandInk transition-colors hover:bg-brandHover active:translate-y-px';
+    cta.textContent = 'Choose a file';
 
-    const formats = document.createElement('span');
-    formats.className = 'mt-3 text-sm text-muted';
-    formats.textContent = 'JPG, PNG, WebP, PDF, MD or HTML';
+    const formats = document.createElement('div');
+    formats.className = 'mt-6 flex flex-wrap items-center justify-center gap-2';
+
+    const formatChips: Array<{ text: string; classes: string }> = [
+      {
+        text: 'JPG, PNG, WebP',
+        classes: 'rounded-full bg-imageBg px-3 py-1 text-xs font-semibold text-image',
+      },
+      {
+        text: 'PDF',
+        classes: 'rounded-full bg-pdfBg px-3 py-1 text-xs font-semibold text-pdf',
+      },
+      {
+        text: 'MD, HTML',
+        classes: 'rounded-full bg-markdownBg px-3 py-1 text-xs font-semibold text-markdown',
+      },
+    ];
+
+    for (const chip of formatChips) {
+      const span = document.createElement('span');
+      span.setAttribute('data-anim', 'hero-chip');
+      span.className = chip.classes;
+      span.textContent = chip.text;
+      formats.appendChild(span);
+    }
 
     input.addEventListener('change', () => {
       const selected = input.files?.[0];
@@ -167,7 +193,7 @@ export function mountHomepageDropzone(container: HTMLElement): void {
       }
     });
 
-    label.append(input, glyph, title, secondary, formats);
+    label.append(input, glyph, title, cta, formats);
     stack.appendChild(label);
   }
 
@@ -179,7 +205,7 @@ export function mountHomepageDropzone(container: HTMLElement): void {
 
     const panel = document.createElement('div');
     panel.className =
-      'dropzone-surface rounded-[14px] border border-borderSubtle bg-surface p-5 text-left';
+      'dropzone-surface rounded-[18px] border border-borderSubtle bg-surface p-6 text-left';
 
     const fileHeader = document.createElement('div');
     fileHeader.className = 'flex items-center gap-3 border-b border-borderSubtle pb-3.5';
@@ -256,6 +282,7 @@ export function mountHomepageDropzone(container: HTMLElement): void {
     actions.appendChild(resetBtn);
     panel.append(fileHeader, toolsHeading, list, actions);
     stack.appendChild(panel);
+    animateDropzoneTransition(panel);
 
     statusRegion.textContent = `${file.name} selected. Showing ${matchingTools.length} matching tools.`;
   }

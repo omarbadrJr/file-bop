@@ -22,10 +22,11 @@
       Skip to content
     </a>
 
-    <header class="sticky top-0 z-10 h-14 border-b border-borderSubtle bg-ground">
+    <header class="sticky top-0 z-20 h-14 border-b border-borderSubtle bg-ground">
       <div class="mx-auto flex h-full max-w-[1120px] items-center justify-between gap-4 px-4 sm:px-6">
         <a
           href="/"
+          data-anim="nav-logo"
           class="flex items-center gap-2.5 text-ink no-underline"
           aria-label="FileBop home"
         >
@@ -41,76 +42,440 @@
         <nav aria-label="Primary" class="flex shrink-0 items-center gap-4 sm:gap-6">
           <a
             href="#image-tools"
+            data-nav-category="image"
+            data-anim="nav-item"
             class="hidden whitespace-nowrap text-sm font-medium text-muted no-underline transition-colors hover:text-ink sm:inline"
           >
             Image tools
           </a>
           <a
             href="#pdf-tools"
+            data-nav-category="pdf"
+            data-anim="nav-item"
             class="hidden whitespace-nowrap text-sm font-medium text-muted no-underline transition-colors hover:text-ink sm:inline"
           >
             PDF tools
           </a>
           <a
             href="#markdown-tools"
+            data-nav-category="markdown"
+            data-anim="nav-item"
             class="hidden whitespace-nowrap text-sm font-medium text-muted no-underline transition-colors hover:text-ink sm:inline"
           >
             Markdown tools
           </a>
-          <div class="shrink-0" data-theme-switch></div>
+          <div class="shrink-0" data-anim="nav-item" data-theme-switch></div>
         </nav>
       </div>
+      <div
+        data-scroll-progress
+        aria-hidden="true"
+        class="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] origin-left scale-x-0 bg-brand"
+      ></div>
     </header>
 
-    <main id="main" class="mx-auto max-w-[1120px] px-4 py-12 sm:px-6 sm:py-16">
-      <section class="lg:grid lg:grid-cols-12 lg:items-center lg:gap-12">
-        <div class="lg:col-span-7">
-          <h1
-            class="font-display text-[clamp(2rem,4vw,3rem)] font-bold leading-[1.1] tracking-[-0.03em] text-ink text-balance"
+    <main id="main" class="mx-auto max-w-[1120px] overflow-x-clip px-4 py-10 sm:px-6 sm:py-14">
+      <section
+        data-anim="hero-section"
+        class="hero-ambient relative mx-auto max-w-[980px] text-center"
+      >
+        <!-- Desktop-only drawable SVG drafting guides -->
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 980 620"
+          fill="none"
+          class="pointer-events-none absolute inset-0 hidden h-full w-full text-borderStrong opacity-45 lg:block"
+        >
+          <path
+            data-anim="hero-guide-path"
+            d="M 36 80 C 125 80, 140 245, 118 320"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+          />
+          <path
+            data-anim="hero-guide-path"
+            d="M 944 108 C 855 112, 840 250, 862 340"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+          />
+        </svg>
+
+        <!-- Desktop-only oversized floating studio file cards (outer: parallax; inner: float loop) -->
+        <div
+          data-anim="float-parallax"
+          aria-hidden="true"
+          class="pointer-events-none absolute -left-10 top-6 hidden select-none lg:block"
+        >
+          <div
+            data-anim="float-accent"
+            class="w-24 rounded-[14px] border border-borderSubtle bg-surface p-3 text-left"
           >
-            Edit images, PDFs, and Markdown right in your browser.
-          </h1>
-          <p class="mt-4 max-w-[54ch] text-base leading-[1.55] text-muted">
-            Crop, compress, merge, split, and convert in seconds. Your files never leave your device
-            — no uploads, no accounts, no watermarks.
-          </p>
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-[11px] font-medium text-image">JPG</span>
+              <span data-float-icon="image" class="text-image"></span>
+            </div>
+            <div class="mt-2 h-1.5 w-12 rounded-full bg-imageBg"></div>
+            <div class="mt-1 h-1.5 w-8 rounded-full bg-recessed"></div>
+          </div>
         </div>
 
-        <div class="mt-8 lg:col-span-5 lg:mt-0" data-homepage-dropzone></div>
-      </section>
-
-      <section id="image-tools" class="mt-16 scroll-mt-20 sm:mt-24" aria-labelledby="image-tools-heading">
-        <h2
-          id="image-tools-heading"
-          class="font-display text-[1.375rem] font-semibold leading-[1.25] tracking-[-0.015em] text-ink"
+        <div
+          data-anim="float-parallax"
+          aria-hidden="true"
+          class="pointer-events-none absolute -left-6 bottom-16 hidden select-none lg:block"
         >
-          Image tools
-        </h2>
-        <div class="mt-4 grid gap-2 sm:grid-cols-2" data-tool-list="image"></div>
-      </section>
+          <div
+            data-anim="float-accent"
+            class="w-24 rounded-[14px] border border-borderSubtle bg-surface p-3 text-left"
+          >
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-[11px] font-medium text-brand">CROP</span>
+              <span data-float-icon="crop" class="text-brand"></span>
+            </div>
+            <div class="mt-2 h-1.5 w-14 rounded-full bg-brandSoft"></div>
+            <div class="mt-1 h-1.5 w-9 rounded-full bg-recessed"></div>
+          </div>
+        </div>
 
-      <section id="pdf-tools" class="mt-12 scroll-mt-20 sm:mt-16" aria-labelledby="pdf-tools-heading">
-        <h2
-          id="pdf-tools-heading"
-          class="font-display text-[1.375rem] font-semibold leading-[1.25] tracking-[-0.015em] text-ink"
+        <div
+          data-anim="float-parallax"
+          aria-hidden="true"
+          class="pointer-events-none absolute -right-10 top-10 hidden select-none lg:block"
         >
-          PDF tools
-        </h2>
-        <div class="mt-4 grid gap-2 sm:grid-cols-2" data-tool-list="pdf"></div>
+          <div
+            data-anim="float-accent"
+            class="w-24 rounded-[14px] border border-borderSubtle bg-surface p-3 text-left"
+          >
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-[11px] font-medium text-pdf">PDF</span>
+              <span data-float-icon="pdf" class="text-pdf"></span>
+            </div>
+            <div class="mt-2 h-1.5 w-14 rounded-full bg-pdfBg"></div>
+            <div class="mt-1 h-1.5 w-10 rounded-full bg-recessed"></div>
+          </div>
+        </div>
+
+        <div
+          data-anim="float-parallax"
+          aria-hidden="true"
+          class="pointer-events-none absolute -right-6 bottom-14 hidden select-none lg:block"
+        >
+          <div
+            data-anim="float-accent"
+            class="w-24 rounded-[14px] border border-borderSubtle bg-surface p-3 text-left"
+          >
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-[11px] font-medium text-markdown">MD</span>
+              <span data-float-icon="markdown" class="text-markdown"></span>
+            </div>
+            <div class="mt-2 h-1.5 w-12 rounded-full bg-markdownBg"></div>
+            <div class="mt-1 h-1.5 w-8 rounded-full bg-recessed"></div>
+          </div>
+        </div>
+
+        <h1
+          data-anim="hero-title"
+          class="mx-auto max-w-[16ch] font-display text-[clamp(2.8rem,7vw,5.25rem)] font-bold leading-[0.96] tracking-[-0.04em] text-ink text-balance"
+        >
+          <span data-anim="hero-line" data-anim-line="0" class="block">Edit images, PDFs,</span>
+          <span data-anim="hero-line" data-anim-line="1" class="block">and Markdown</span>
+          <span class="relative inline-block">
+            <span data-anim="hero-line" data-anim-line="2" class="block">right in your browser.</span>
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 420 18"
+              fill="none"
+              class="pointer-events-none absolute -bottom-2 left-0 h-3 w-full"
+            >
+              <path
+                data-anim="hero-underline"
+                d="M 4 12 C 110 4, 290 4, 416 11"
+                stroke="var(--sticker-marigold)"
+                stroke-width="6"
+                stroke-linecap="round"
+              />
+            </svg>
+          </span>
+        </h1>
+        <p
+          data-anim="hero-subcopy"
+          class="mx-auto mt-6 max-w-[54ch] text-base leading-[1.55] text-muted sm:text-lg"
+        >
+          Crop, compress, merge, split, and convert in seconds. Your files never leave your device
+          — no uploads, no accounts, no watermarks.
+        </p>
+
+        <div
+          data-anim="hero-dropzone"
+          class="mx-auto mt-8 max-w-[780px] px-2 sm:mt-10 sm:px-0"
+          data-homepage-dropzone
+        ></div>
       </section>
 
+      <!-- Pinned Scroll-Driven Workflow Storytelling Stage -->
       <section
-        id="markdown-tools"
-        class="mt-12 scroll-mt-20 sm:mt-16"
-        aria-labelledby="markdown-tools-heading"
+        id="how-it-works"
+        data-anim="workflow-section"
+        class="relative mt-20 scroll-mt-20 sm:mt-24 lg:h-[210vh]"
+        aria-labelledby="workflow-heading"
       >
-        <h2
-          id="markdown-tools-heading"
-          class="font-display text-[1.375rem] font-semibold leading-[1.25] tracking-[-0.015em] text-ink"
+        <div
+          class="relative py-8 lg:sticky lg:top-14 lg:flex lg:h-[calc(100dvh-3.5rem)] lg:items-center lg:py-0"
         >
-          Markdown tools
-        </h2>
-        <div class="mt-4 grid gap-2 sm:grid-cols-2" data-tool-list="markdown"></div>
+          <!-- Oversized kinetic background watermark (clipped inside its own layer) -->
+          <div
+            aria-hidden="true"
+            class="pointer-events-none absolute inset-0 -z-10 overflow-hidden select-none"
+          >
+            <div
+              data-anim="workflow-marquee"
+              class="absolute inset-x-0 top-1/2 -translate-y-1/2 whitespace-nowrap font-display text-[clamp(4rem,11vw,9rem)] font-bold tracking-[-0.04em] text-ink opacity-[0.04]"
+            >
+              LOCAL · PRIVATE · INSTANT · ZERO UPLOADS · LOCAL · PRIVATE ·
+            </div>
+          </div>
+
+          <div class="grid w-full gap-10 lg:grid-cols-12 lg:items-center">
+            <div class="lg:col-span-5">
+              <h2
+                id="workflow-heading"
+                class="font-display text-[clamp(1.85rem,3.6vw,3rem)] font-bold leading-[1.06] tracking-[-0.03em] text-ink text-balance"
+              >
+                <span data-story-step="0" class="block">Drop any file locally.</span>
+                <span data-story-step="1" class="mt-2 block text-brand">Process right in memory.</span>
+                <span data-story-step="2" class="mt-2 block">Save straight to disk.</span>
+              </h2>
+              <p class="mt-5 max-w-[42ch] text-base leading-[1.55] text-muted">
+                No upload queues, no remote servers, and no waiting on a round-trip. Your browser
+                handles the entire pipeline on your device.
+              </p>
+            </div>
+
+            <div class="lg:col-span-7">
+              <div class="rounded-[18px] border border-borderSubtle bg-surface p-6 sm:p-8">
+                <svg
+                  viewBox="0 0 640 260"
+                  fill="none"
+                  aria-hidden="true"
+                  class="block h-auto w-full"
+                >
+                  <!-- Dashed guide track -->
+                  <path
+                    d="M 88 130 C 190 36, 245 36, 320 130 C 395 224, 450 224, 552 130"
+                    stroke="var(--border-subtle)"
+                    stroke-width="2"
+                    stroke-dasharray="6 6"
+                  />
+                  <!-- Scroll-drawn Cobalt path -->
+                  <path
+                    id="workflow-path"
+                    d="M 88 130 C 190 36, 245 36, 320 130 C 395 224, 450 224, 552 130"
+                    stroke="var(--brand-primary)"
+                    stroke-width="3.5"
+                    stroke-linecap="round"
+                  />
+
+                  <!-- Station 1: Local file -->
+                  <g data-story-node="0">
+                    <circle
+                      cx="88"
+                      cy="130"
+                      r="32"
+                      fill="var(--cat-image-bg)"
+                      stroke="var(--cat-image)"
+                      stroke-width="2"
+                    />
+                    <rect x="78" y="117" width="20" height="26" rx="3" stroke="var(--cat-image)" stroke-width="2" />
+                    <path d="M 83 125 h 10 M 83 131 h 7" stroke="var(--cat-image)" stroke-width="2" stroke-linecap="round" />
+                  </g>
+
+                  <!-- Station 2: Rotating Engine Ring -->
+                  <g data-story-node="1">
+                    <circle
+                      cx="320"
+                      cy="130"
+                      r="34"
+                      fill="var(--brand-soft)"
+                      stroke="var(--brand-primary)"
+                      stroke-width="2"
+                    />
+                    <g data-anim="workflow-ring">
+                      <circle
+                        cx="320"
+                        cy="130"
+                        r="44"
+                        stroke="var(--brand-primary)"
+                        stroke-width="1.75"
+                        stroke-dasharray="8 8"
+                        opacity="0.55"
+                      />
+                    </g>
+                    <path
+                      d="M 310 122 l -6 8 l 6 8 M 330 122 l 6 8 l -6 8 M 323 120 l -6 20"
+                      stroke="var(--brand-primary)"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                  </g>
+
+                  <!-- Station 3: Instant export with drawable checkmark -->
+                  <g data-story-node="2">
+                    <circle
+                      cx="552"
+                      cy="130"
+                      r="32"
+                      fill="var(--status-success-bg)"
+                      stroke="var(--status-success)"
+                      stroke-width="2"
+                    />
+                    <path
+                      data-anim="workflow-check"
+                      d="M 541 130 l 7 7 l 15 -16"
+                      stroke="var(--status-success)"
+                      stroke-width="2.5"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                  </g>
+
+                  <!-- Motion-path packet (mini overlapping FileBop sheet) -->
+                  <g data-anim="workflow-packet">
+                    <rect
+                      x="-13"
+                      y="-14"
+                      width="20"
+                      height="24"
+                      rx="4"
+                      fill="var(--sticker-mint)"
+                      transform="rotate(-10)"
+                    />
+                    <rect
+                      x="-7"
+                      y="-12"
+                      width="20"
+                      height="24"
+                      rx="4"
+                      fill="var(--brand-primary)"
+                    />
+                  </g>
+                </svg>
+
+                <div class="mt-4 grid gap-3 border-t border-borderSubtle pt-4 text-left sm:grid-cols-3">
+                  <div>
+                    <p class="m-0 font-display text-sm font-semibold text-ink">1. Select</p>
+                    <p class="m-0 mt-0.5 text-xs text-muted">Read locally via Browser File API.</p>
+                  </div>
+                  <div>
+                    <p class="m-0 font-display text-sm font-semibold text-ink">2. Transform</p>
+                    <p class="m-0 mt-0.5 text-xs text-muted">Canvas, PDF-lib, or Markdown engine.</p>
+                  </div>
+                  <div>
+                    <p class="m-0 font-display text-sm font-semibold text-ink">3. Download</p>
+                    <p class="m-0 mt-0.5 text-xs text-muted">Single file or client-side ZIP export.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Full-bleed tilted Cobalt Ink kinetic scroll ribbon -->
+      <div
+        data-anim="kinetic-ribbon"
+        aria-hidden="true"
+        class="-mx-4 mt-12 overflow-hidden py-4 sm:-mx-6 lg:mt-8"
+      >
+        <div class="-rotate-1 bg-brand py-3.5 text-brandInk">
+          <div
+            data-anim="kinetic-ribbon-track"
+            class="whitespace-nowrap font-display text-lg font-bold tracking-[-0.02em] sm:text-xl"
+          >
+            CROP · RESIZE · CONVERT · COMPRESS · MERGE PDF · SPLIT PDF · REORDER · MARKDOWN TO PDF · ZERO UPLOADS · CROP · RESIZE · CONVERT · COMPRESS · MERGE PDF
+          </div>
+        </div>
+      </div>
+
+      <section class="mt-16 sm:mt-20" aria-label="Tool directory">
+        <div
+          data-anim="directory-bar"
+          class="flex flex-wrap items-center justify-between gap-4 border-b border-borderSubtle pb-4"
+        >
+          <p class="m-0 font-display text-lg font-semibold text-ink">Browse all tools</p>
+          <div class="flex flex-wrap items-center gap-2" data-category-filter></div>
+        </div>
+
+        <div
+          id="image-tools"
+          data-category-section="image"
+          class="mt-10 scroll-mt-20"
+          aria-labelledby="image-tools-heading"
+        >
+          <div data-anim="section-header" class="flex items-center gap-3">
+            <span
+              data-anim="section-bar"
+              class="h-1.5 w-6 shrink-0 rounded-full bg-image"
+              aria-hidden="true"
+            ></span>
+            <h2
+              id="image-tools-heading"
+              class="font-display text-[1.375rem] font-semibold leading-[1.25] tracking-[-0.015em] text-ink"
+            >
+              Image tools
+            </h2>
+            <span class="text-sm text-muted">4 tools</span>
+          </div>
+          <div class="tool-grid-3d mt-4 grid gap-2 sm:grid-cols-2" data-tool-list="image"></div>
+        </div>
+
+        <div
+          id="pdf-tools"
+          data-category-section="pdf"
+          class="mt-12 scroll-mt-20"
+          aria-labelledby="pdf-tools-heading"
+        >
+          <div data-anim="section-header" class="flex items-center gap-3">
+            <span
+              data-anim="section-bar"
+              class="h-1.5 w-6 shrink-0 rounded-full bg-pdf"
+              aria-hidden="true"
+            ></span>
+            <h2
+              id="pdf-tools-heading"
+              class="font-display text-[1.375rem] font-semibold leading-[1.25] tracking-[-0.015em] text-ink"
+            >
+              PDF tools
+            </h2>
+            <span class="text-sm text-muted">5 tools</span>
+          </div>
+          <div class="tool-grid-3d mt-4 grid gap-2 sm:grid-cols-2" data-tool-list="pdf"></div>
+        </div>
+
+        <div
+          id="markdown-tools"
+          data-category-section="markdown"
+          class="mt-12 scroll-mt-20"
+          aria-labelledby="markdown-tools-heading"
+        >
+          <div data-anim="section-header" class="flex items-center gap-3">
+            <span
+              data-anim="section-bar"
+              class="h-1.5 w-6 shrink-0 rounded-full bg-markdown"
+              aria-hidden="true"
+            ></span>
+            <h2
+              id="markdown-tools-heading"
+              class="font-display text-[1.375rem] font-semibold leading-[1.25] tracking-[-0.015em] text-ink"
+            >
+              Markdown tools
+            </h2>
+            <span class="text-sm text-muted">4 tools</span>
+          </div>
+          <div class="tool-grid-3d mt-4 grid gap-2 sm:grid-cols-2" data-tool-list="markdown"></div>
+        </div>
       </section>
     </main>
 

@@ -152,28 +152,80 @@ h3 {
   outline-offset: 2px;
 }
 
-/* Signature dropzone: tilted back sheet echoing the logo */
-.dropzone-stack {
+/* Subtle brand-consistent ambient wash behind the hero stage */
+.hero-ambient {
+  background: radial-gradient(
+    ellipse 70% 55% at 50% 24%,
+    color-mix(in srgb, var(--brand-primary) 5%, transparent),
+    transparent 75%
+  );
+}
+
+/* Kinetic typography line mask */
+.kinetic-line-mask {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+  padding-bottom: 0.08em;
+  margin-bottom: -0.08em;
+}
+
+.tool-grid-3d {
+  perspective: 900px;
+}
+
+/* Signature dropzone: dual tilted Mint & Marigold back sheets echoing Logo Concept #2 */
+.dropzone-stage {
+  --fan: 0;
   position: relative;
   isolation: isolate;
 }
 
-.dropzone-stack::before {
+.dropzone-stage::before,
+.dropzone-stage::after {
   content: "";
   position: absolute;
   inset: 0;
-  z-index: -1;
-  border-radius: var(--radius-lg);
-  background-color: var(--bg-recessed);
-  border: 1px solid var(--border-subtle);
-  transform: rotate(-2deg) translate(-4px, 4px);
+  border-radius: 18px;
   transform-origin: center;
   transition: transform 180ms var(--ease-crisp);
   pointer-events: none;
 }
 
-.dropzone-stack[data-drag-over="true"]::before {
-  transform: rotate(-4deg) translate(-6px, 6px);
+.dropzone-stage::before {
+  z-index: -1;
+  background-color: var(--sticker-mint);
+  transform:
+    rotate(calc(-2.2deg - var(--fan, 0) * 3.8deg))
+    translate(calc(-6px - var(--fan, 0) * 10px), calc(8px + var(--fan, 0) * 8px));
+}
+
+.dropzone-stage::after {
+  z-index: -2;
+  background-color: var(--sticker-marigold);
+  transform:
+    rotate(calc(1.8deg + var(--fan, 0) * 3.6deg))
+    translate(calc(6px + var(--fan, 0) * 10px), calc(-6px - var(--fan, 0) * 8px));
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .dropzone-stage::before,
+  :root:not([data-theme="light"]) .dropzone-stage::after {
+    opacity: 0.85;
+  }
+}
+
+:root[data-theme="dark"] .dropzone-stage::before,
+:root[data-theme="dark"] .dropzone-stage::after {
+  opacity: 0.85;
+}
+
+.dropzone-stage[data-drag-over="true"]::before {
+  transform: rotate(-3.8deg) translate(-10px, 10px);
+}
+
+.dropzone-stage[data-drag-over="true"]::after {
+  transform: rotate(3.2deg) translate(10px, -8px);
 }
 
 .dropzone-surface {
@@ -188,7 +240,7 @@ h3 {
   outline-offset: 2px;
 }
 
-.dropzone-stack[data-dropped="true"] .dropzone-surface {
+.dropzone-stage[data-dropped="true"] .dropzone-surface {
   transform: translateY(2px);
 }
 
@@ -200,11 +252,19 @@ h3 {
     animation-duration: 0.01ms !important;
   }
 
-  .dropzone-stack[data-drag-over="true"]::before {
-    transform: rotate(-2deg) translate(-4px, 4px);
+  .dropzone-stage {
+    --fan: 0 !important;
   }
 
-  .dropzone-stack[data-dropped="true"] .dropzone-surface {
+  .dropzone-stage[data-drag-over="true"]::before {
+    transform: rotate(-2.2deg) translate(-6px, 8px);
+  }
+
+  .dropzone-stage[data-drag-over="true"]::after {
+    transform: rotate(1.8deg) translate(6px, -6px);
+  }
+
+  .dropzone-stage[data-dropped="true"] .dropzone-surface {
     transform: none;
   }
 }
