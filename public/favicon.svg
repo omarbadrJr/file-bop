@@ -27,6 +27,7 @@
   <g mask="url(#fb-knockout)">
     <rect
       class="fb-back"
+      fill="#4AD4A3"
       x="10"
       y="14"
       width="32"
@@ -39,11 +40,13 @@
   <!-- Upright front file sheet with folded corner -->
   <path
     class="fb-front"
+    fill="#2248E6"
     d="M20 16a6 6 0 0 1 6-6h15l13 13v25a6 6 0 0 1-6 6H26a6 6 0 0 1-6-6V16Z"
   />
   <!-- Folded top-right dog-ear -->
   <path
     class="fb-fold"
+    fill="#8CA3FF"
     d="M41 10v9a4 4 0 0 0 4 4h9L41 10Z"
   />
 </svg>
