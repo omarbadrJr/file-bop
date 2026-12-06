@@ -91,8 +91,8 @@ Rules:
 ### 6.1 Global shell (every page, identical markup)
 1. A skip link as the first focusable element: "Skip to content" → `#main`, visible on focus.
 2. Header: logo (`/favicon.svg`, 28px, `alt=""`) and the wordmark `FileBop` (`font-display font-bold text-[1.25rem] tracking-[-0.025em]`, `translate="no"`), linking to `/`. Then the nav links `Image tools`, `PDF tools`, and `Markdown tools`, then the theme switch (§7.10).
-3. `<main id="main">`.
-4. Footer: one line, "Files are processed in your browser and never uploaded." Add links to `Privacy` and `Supported formats` only once those pages exist. No link columns, no newsletter, no social icons.
+3. `<main id="main" tabindex="-1">` so activating the skip link moves keyboard focus directly into `<main>` across browsers.
+4. Footer (`data-site-footer`): single-row responsive bar (`flex-col sm:flex-row sm:items-center sm:justify-between`) with `"Files are processed in your browser and never uploaded."` on the left and a `<nav aria-label="Footer">` holding the 4 links (`Privacy` → `/privacy`, `Supported formats` → `/supported-formats`, `Help` → `/help`, `Contact` → `/help#contact`) on the right. No link columns, no newsletter, no social icons.
 5. `<head>`: `<meta name="theme-color" content="#FBFBF9" media="(prefers-color-scheme: light)">`, `<meta name="theme-color" content="#111318" media="(prefers-color-scheme: dark)">`, the favicon, a per-page `<title>` and description, and `<script src="/theme-init.js"></script>` placed before the module script. The theme script must be synchronous and external, because the CSP blocks inline scripts; that way a saved theme applies before first paint.
 
 ### 6.2 Homepage (`/`)
@@ -128,8 +128,8 @@ The page has three states:
 - Toolbar, sticky under the header while pages are selected: `Rotate left`, `Rotate right`, `Delete` (with a confirm dialog), `Extract`, plus the count ("3 selected").
 - Reorder: drag with the pointer. With the keyboard, focus a page and press Alt+←/→ (Alt+↑/↓ moves by row). After each move, announce it in a live region: "Page 3 moved to position 5." A thumbnail being dragged gets `--shadow-float`, and text selection is disabled during the drag.
 
-### 6.5 Info pages (`/privacy`, `/supported-formats`)
-Reading layout: an h1, prose in `max-w-[68ch]`, h2 sections, and tables for format lists. Same shell as every other page.
+### 6.5 Info pages (`/privacy`, `/supported-formats`, `/help`)
+Reading layout: `max-w-[1120px]` shell container, `max-w-[68ch]` prose column, `h1`, intro lead, `h2` sections (`scroll-mt-20`), semantic responsive `<div class="overflow-x-auto">` tables (`scope="col"`, `border-borderSubtle`, `bg-recessed` header, `bg-surface` body), and active footer link `aria-current="page"` managed by `src/components/site-footer.ts`. Same shell as every other page.
 
 ---
 
@@ -282,6 +282,8 @@ Approved strings. Use them exactly, and add new ones here before using them:
 | Hero subcopy | Crop, compress, merge, split, and convert in seconds. Your files never leave your device — no uploads, no accounts, no watermarks. |
 | Privacy line (under dropzones) | Processed on your device. Never uploaded. |
 | Footer | Files are processed in your browser and never uploaded. |
+| Footer links | Privacy / Supported formats / Help / Contact |
+| Info page headings | Privacy policy / Supported formats and limitations / Help and contact |
 | Homepage dropzone title | Drop an image, PDF, or Markdown |
 | Homepage dropzone button | Choose files |
 | Dropzone secondary | or choose a file |

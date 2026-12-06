@@ -2,7 +2,7 @@
 
 > **Status: Phases 1–3 Implemented (Core 3D Runtime, Shared Procedural Document Character, Flagship Compression Scene, and `/compress-image` Tool) — Phases 4–6 Planned**
 >
-> This document defines the planned architecture for FileBop's 3D file-operation animation system using Three.js and Anime.js v5. None of the `src/animations/3d/`, `src/operations/`, or `src/components/operation-animation.ts` modules exist yet in the repository.
+> This document defines FileBop's 3D file-operation animation system using Three.js and Anime.js v5. Phases 1–3 (`src/operations/`, `src/animations/3d/`, and `src/components/operation-animation.ts`) are live on `/compress-image` (`CompressionScene`), while `/crop-image`, `/resize-image`, `/convert-image`, and all 5 PDF tools currently run in 2D-only mode (`force2D: true`, `hideWhenIdle: true`). Phases 4–6 scenes remain planned.
 
 ---
 
@@ -10,23 +10,23 @@
 
 FileBop's file-operation pipeline separates processing, 3D choreography, and UI hosting into three decoupled layers:
 
-1. **Processing Engines (`src/operations/` — *planned, superseding `src/features/`*)**
-   - Pure client-side TypeScript modules for image, PDF, and archive processing.
+1. **Processing Engines (`src/operations/` — *implemented for Phase 2 image & Phase 3 PDF tools; supersedes `src/features/`*)**
+   - Pure client-side TypeScript modules for image and PDF processing (`src/operations/image/`, `src/operations/pdf/`, `src/operations/shared/`).
    - Emit typed progress and lifecycle events (`0..1` progress, phase labels, completion/error/cancellation) via a shared operation controller.
    - Strictly decoupled from DOM rendering, UnoCSS, and Three.js.
 
-2. **3D Animation Stage (`src/animations/3d/` — *planned*)**
+2. **3D Animation Stage (`src/animations/3d/` — *Phases 1–3 implemented; Phases 4–6 planned*)**
    - Self-contained Three.js + Anime.js v5 runtime organized into:
      - `core/` — shared `WebGLRenderer`, scene manager, GLTF asset loader/cache, animation manager/controller/lifecycle, progress bridge, and performance monitor.
-     - `scenes/` — `shared/` lighting, camera, environment, and base scene; plus per-tool scenes under `image/`, `pdf/`, and `archive/`.
-     - `choreography/` — Anime.js v5 timelines (`compression-timeline.ts`, `conversion-timeline.ts`, `resize-timeline.ts`, `crop-timeline.ts`, `merge-timeline.ts`, `split-timeline.ts`, `zip-timeline.ts`).
+     - `scenes/` — `shared/` lighting, camera, environment, and base scene; `image/compression-scene.ts` implemented, with additional per-tool scenes planned under `image/`, `pdf/`, and `archive/`.
+     - `choreography/` — Anime.js v5 timelines (`compression-timeline.ts` implemented; `conversion-timeline.ts`, `resize-timeline.ts`, `crop-timeline.ts`, `merge-timeline.ts`, `split-timeline.ts`, `zip-timeline.ts` planned).
      - `objects/` — reusable 3D wrappers and procedural props (`file-character.ts`, `paper-object.ts`, `particle-system.ts`, `impact-burst.ts`, `paper-strips.ts`, `procedural-geometry.ts`, `portal-effects.ts`).
      - `effects/` — camera shake, glow, squash-and-stretch, trails, and screen effects.
      - `audio/` — optional, muted-by-default sound manager and effects (`sound-manager.ts`, `sound-effects.ts`).
      - `utils/` — model, geometry, and animation helpers.
    - Consumes normalized progress and state transitions; never owns file bytes or download logic.
 
-3. **UI Host (`src/components/operation-animation.ts` — *planned*)**
+3. **UI Host (`src/components/operation-animation.ts` — *implemented*)**
    - Vanilla TypeScript DOM component that mounts the 3D canvas (or 2D fallback), renders `tabular-nums` progress readouts, wires a cancel button, and publishes `aria-live` status announcements.
    - Follows `docs/UI.md` and `docs/BRAND.md` design tokens.
 

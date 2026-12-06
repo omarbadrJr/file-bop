@@ -24,6 +24,7 @@ import {
   createPdfResultCard,
   type PdfDropzoneHandle,
 } from '../components/pdf-workbench.ts';
+import { mountSiteFooter } from '../components/site-footer.ts';
 import { mountThemeSwitch } from '../components/theme-switch.ts';
 import { inspectPdfMetadata } from '../operations/pdf/pdf-lib-client.ts';
 import { formatPageRanges, parsePageRanges } from '../operations/pdf/pdf-math.ts';
@@ -48,6 +49,7 @@ const themeSwitchEl = document.querySelector<HTMLElement>('[data-theme-switch]')
 if (themeSwitchEl) {
   mountThemeSwitch(themeSwitchEl);
 }
+mountSiteFooter();
 
 const appRoot = document.querySelector<HTMLElement>('[data-split-pdf-app]');
 if (appRoot) {

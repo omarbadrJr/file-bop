@@ -26,12 +26,19 @@ export function openConfirmDialog(options: ConfirmDialogOptions): Promise<boolea
     dialog.style.boxShadow = 'var(--shadow-float)';
     dialog.style.overscrollBehavior = 'contain';
 
+    const titleId = 'confirm-dialog-title';
+    const descId = 'confirm-dialog-desc';
+    dialog.setAttribute('aria-labelledby', titleId);
+    dialog.setAttribute('aria-describedby', descId);
+
     const titleEl = document.createElement('h2');
+    titleEl.id = titleId;
     titleEl.className =
       'font-display text-[1.25rem] font-semibold leading-[1.25] tracking-[-0.015em] text-ink';
     titleEl.textContent = title;
 
     const msgEl = document.createElement('p');
+    msgEl.id = descId;
     msgEl.className = 'mt-2 text-sm leading-[1.55] text-muted';
     msgEl.textContent = message;
 
@@ -106,12 +113,19 @@ export function openStartOverDialog(options: StartOverDialogOptions): Promise<St
     dialog.style.boxShadow = 'var(--shadow-float)';
     dialog.style.overscrollBehavior = 'contain';
 
+    const titleId = 'start-over-dialog-title';
+    const descId = 'start-over-dialog-desc';
+    dialog.setAttribute('aria-labelledby', titleId);
+    dialog.setAttribute('aria-describedby', descId);
+
     const titleEl = document.createElement('h2');
+    titleEl.id = titleId;
     titleEl.className =
       'font-display text-[1.25rem] font-semibold leading-[1.25] tracking-[-0.015em] text-ink';
     titleEl.textContent = 'What would you like to do next?';
 
     const msgEl = document.createElement('p');
+    msgEl.id = descId;
     msgEl.className = 'mt-2 text-sm leading-[1.55] text-muted';
     msgEl.textContent = plural
       ? 'Start fresh in this tool with new files or return to the home screen.'
