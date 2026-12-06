@@ -1,7 +1,8 @@
 import { createDropzoneIcon } from './icons.ts';
 
 export interface GlobalFileDropOptions {
-  onDrop: (file: File) => void;
+  onDrop?: (file: File) => void;
+  onDropFiles?: (files: File[]) => void;
   onDragChange?: (active: boolean) => void;
   label?: string;
 }
@@ -13,7 +14,7 @@ function isFileDrag(event: DragEvent): boolean {
 }
 
 export function mountGlobalFileDrop(options: GlobalFileDropOptions): () => void {
-  const { onDrop, onDragChange, label = 'Drop anywhere to open file' } = options;
+  const { onDrop, onDropFiles, onDragChange, label = 'Drop anywhere to open file' } = options;
 
   const overlay = document.createElement('div');
   overlay.setAttribute('data-global-drop-overlay', '');
@@ -80,12 +81,16 @@ export function mountGlobalFileDrop(options: GlobalFileDropOptions): () => void 
   };
 
   const handleDrop = (event: DragEvent): void => {
-    const file = event.dataTransfer?.files?.[0];
-    if (!file && !isFileDrag(event)) return;
+    const fileList = event.dataTransfer?.files;
+    const files = fileList ? Array.from(fileList) : [];
+    const firstFile = files[0];
+    if (files.length === 0 && !isFileDrag(event)) return;
     event.preventDefault();
     resetDrag();
-    if (file) {
-      onDrop(file);
+    if (files.length > 0 && onDropFiles) {
+      onDropFiles(files);
+    } else if (firstFile && onDrop) {
+      onDrop(firstFile);
     }
   };
 

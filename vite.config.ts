@@ -6,6 +6,11 @@ const CLEAN_TOOL_ROUTES = [
   '/crop-image',
   '/resize-image',
   '/convert-image',
+  '/merge-pdf',
+  '/split-pdf',
+  '/reorder-pdf',
+  '/pdf-to-images',
+  '/images-to-pdf',
 ] as const;
 
 function rewriteCleanRoute(url: string | undefined): string | undefined {
@@ -55,6 +60,11 @@ export default defineConfig({
         cropImage: 'crop-image.html',
         resizeImage: 'resize-image.html',
         convertImage: 'convert-image.html',
+        mergePdf: 'merge-pdf.html',
+        splitPdf: 'split-pdf.html',
+        reorderPdf: 'reorder-pdf.html',
+        pdfToImages: 'pdf-to-images.html',
+        imagesToPdf: 'images-to-pdf.html',
       },
     },
   },

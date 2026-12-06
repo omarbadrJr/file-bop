@@ -1,0 +1,416 @@
+from __future__ import annotations
+
+import os
+import zipfile
+from pathlib import Path
+from urllib.parse import urlparse
+
+from playwright.sync_api import Browser, ConsoleMessage, Page, Request, expect, sync_playwright
+
+BASE_URL = os.environ.get("FILEBOP_BASE_URL", "http://127.0.0.1:4173")
+FIXTURES = Path(__file__).resolve().parent.parent / "fixtures"
+
+PDF_3 = FIXTURES / "sample-3page.pdf"
+PDF_2 = FIXTURES / "sample-2page.pdf"
+PDF_ACADEMIC = FIXTURES / "sample-academic-nonlatin.pdf"
+PDF_ENCRYPTED = FIXTURES / "sample-encrypted.pdf"
+PDF_CORRUPT = FIXTURES / "corrupt-document.pdf"
+
+IMG_LANDSCAPE = FIXTURES / "sample-landscape.png"
+IMG_TRANSPARENT = FIXTURES / "sample-transparent.png"
+IMG_EXIF6 = FIXTURES / "sample-portrait-exif6.jpg"
+
+
+def attach_guards(page: Page, errors: list[str]) -> None:
+    def on_pageerror(exc: Exception) -> None:
+        errors.append(f"pageerror on {page.url}: {exc}")
+
+    def on_console(msg: ConsoleMessage) -> None:
+        if msg.type == "error":
+            errors.append(f"console.error on {page.url}: {msg.text}")
+
+    def on_request(req: Request) -> None:
+        parsed = urlparse(req.url)
+        if parsed.scheme in ("blob", "data"):
+            return
+        if parsed.hostname not in ("127.0.0.1", "localhost"):
+            errors.append(f"Unexpected outbound request on {page.url}: {req.url}")
+
+    page.on("pageerror", on_pageerror)
+    page.on("console", on_console)
+    page.on("request", on_request)
+
+
+def assert_no_horizontal_overflow(page: Page, label: str) -> None:
+    overflow = page.evaluate(
+        "() => ({ scrollWidth: document.documentElement.scrollWidth, clientWidth: document.documentElement.clientWidth })"
+    )
+    assert overflow["scrollWidth"] <= overflow["clientWidth"], (
+        f"Horizontal overflow on {label} ({page.viewport_size}): {overflow}"
+    )
+
+
+def assert_no_3d_stage(page: Page) -> None:
+    assert page.locator("[data-operation-stage-3d] canvas").count() == 0
+    expect(page.locator("[data-operation-animation]")).to_be_hidden()
+
+
+def verify_homepage_and_pdf_handoff(browser: Browser, errors: list[str]) -> None:
+    context = browser.new_context(viewport={"width": 1280, "height": 800})
+    page = context.new_page()
+    attach_guards(page, errors)
+
+    page.goto(f"{BASE_URL}/", wait_until="networkidle")
+
+    for href in (
+        "/merge-pdf",
+        "/split-pdf",
+        "/reorder-pdf",
+        "/pdf-to-images",
+        "/images-to-pdf",
+    ):
+        expect(page.locator(f'#pdf-tools a[href="{href}"]')).to_be_visible()
+
+    page.locator('[data-homepage-dropzone] input[type="file"]').set_input_files(str(PDF_3))
+    handoff_link = page.locator('[data-homepage-dropzone] a[href="/split-pdf"]')
+    expect(handoff_link).to_be_visible()
+    handoff_link.click()
+    page.wait_for_url("**/split-pdf")
+
+    expect(page.locator("[data-split-stats]")).to_contain_text("3 pages")
+    expect(page.locator("[data-pdf-page-card]")).to_have_count(3)
+    assert_no_3d_stage(page)
+
+    context.close()
+
+
+def verify_merge_pdf(browser: Browser, errors: list[str], tmp_dir: Path) -> None:
+    context = browser.new_context(
+        viewport={"width": 1280, "height": 800}, accept_downloads=True
+    )
+    page = context.new_page()
+    attach_guards(page, errors)
+
+    page.goto(f"{BASE_URL}/merge-pdf", wait_until="networkidle")
+    page.locator("[data-tool-file-input]").set_input_files([str(PDF_3), str(PDF_2)])
+
+    expect(page.locator("[data-merge-stats]")).to_contain_text("2 PDFs")
+    expect(page.locator("[data-merge-stats]")).to_contain_text("5 pages")
+    assert_no_3d_stage(page)
+
+    # Encrypted and corrupt PDFs fail gracefully without discarding existing files
+    page.locator('[data-merge-add-more] input[type="file"]').set_input_files(str(PDF_ENCRYPTED))
+    expect(page.locator('[data-inline-alert="error"]')).to_contain_text("password-protected")
+    expect(page.locator("[data-file-row]")).to_have_count(2)
+
+    page.locator('[data-merge-add-more] input[type="file"]').set_input_files(str(PDF_CORRUPT))
+    expect(page.locator('[data-inline-alert="error"]')).to_contain_text("couldn't be read")
+    expect(page.locator("[data-file-row]")).to_have_count(2)
+
+    # Keyboard reorder Alt+ArrowUp on second row
+    rows = page.locator("[data-file-row]")
+    rows.nth(1).focus()
+    page.keyboard.press("Alt+ArrowUp")
+    expect(rows.nth(0)).to_have_attribute("data-file-name", "sample-2page.pdf")
+    expect(rows.nth(1)).to_have_attribute("data-file-name", "sample-3page.pdf")
+
+    page.locator("[data-merge-submit]").click()
+    expect(page.locator("[data-merge-result]")).to_be_visible()
+    expect(page.locator("[data-result-summary]")).to_have_text("5 pages")
+
+    with page.expect_download() as dl_info:
+        page.locator("[data-result-download]").click()
+    dl = dl_info.value
+    assert dl.suggested_filename.endswith("-merged.pdf"), dl.suggested_filename
+    out_path = tmp_dir / dl.suggested_filename
+    dl.save_as(str(out_path))
+    assert out_path.read_bytes()[:5] == b"%PDF-"
+    expect(page.locator("[data-toast]")).to_be_visible()
+
+    # Cross-tool handoff to /reorder-pdf
+    page.locator('[data-handoff-tool="reorder-pdf"]').click()
+    page.wait_for_url("**/reorder-pdf")
+    expect(page.locator("[data-reorder-stats]")).to_contain_text("5 pages")
+    expect(page.locator("[data-pdf-page-card]")).to_have_count(5)
+
+    context.close()
+
+
+def verify_split_pdf(browser: Browser, errors: list[str], tmp_dir: Path) -> None:
+    context = browser.new_context(
+        viewport={"width": 1280, "height": 800}, accept_downloads=True
+    )
+    page = context.new_page()
+    attach_guards(page, errors)
+
+    page.goto(f"{BASE_URL}/split-pdf", wait_until="networkidle")
+    page.locator("[data-tool-file-input]").set_input_files(str(PDF_3))
+    expect(page.locator("[data-pdf-page-card]")).to_have_count(3)
+    assert_no_3d_stage(page)
+
+    # Invalid range validation disables submit
+    range_input = page.locator("[data-split-range-input]")
+    range_input.fill("99")
+    expect(page.locator('[data-split-error] [data-inline-alert="error"]')).to_be_visible()
+    expect(page.locator("[data-split-submit]")).to_be_disabled()
+
+    # Single PDF extraction
+    page.locator('[data-segment-value="single"]').click()
+    range_input.fill("1, 3")
+    expect(page.locator("[data-split-submit]")).to_be_enabled()
+    page.locator("[data-split-submit]").click()
+    expect(page.locator("[data-split-result]")).to_be_visible()
+    expect(page.locator("[data-result-summary]")).to_have_text("2 pages")
+
+    with page.expect_download() as pdf_dl_info:
+        page.locator("[data-result-download]").click()
+    pdf_dl = pdf_dl_info.value
+    pdf_path = tmp_dir / pdf_dl.suggested_filename
+    pdf_dl.save_as(str(pdf_path))
+    assert pdf_path.read_bytes()[:5] == b"%PDF-"
+
+    # Edit again -> Every page ZIP bundle
+    page.locator("[data-result-edit-again]").click()
+    page.locator('[data-segment-value="every-page"]').click()
+    page.locator("[data-split-submit]").click()
+    expect(page.locator("[data-split-result]")).to_be_visible()
+    expect(page.locator("[data-result-summary]")).to_contain_text("3 PDFs in ZIP")
+
+    with page.expect_download() as zip_dl_info:
+        page.locator("[data-result-download]").click()
+    zip_dl = zip_dl_info.value
+    assert zip_dl.suggested_filename.endswith(".zip"), zip_dl.suggested_filename
+    zip_path = tmp_dir / zip_dl.suggested_filename
+    zip_dl.save_as(str(zip_path))
+    with zipfile.ZipFile(zip_path, "r") as zf:
+        names = zf.namelist()
+        assert len(names) == 3
+        for name in names:
+            assert zf.read(name)[:5] == b"%PDF-"
+
+    context.close()
+
+
+def verify_reorder_pdf(browser: Browser, errors: list[str], tmp_dir: Path) -> None:
+    context = browser.new_context(
+        viewport={"width": 1280, "height": 800}, accept_downloads=True
+    )
+    page = context.new_page()
+    attach_guards(page, errors)
+
+    page.goto(f"{BASE_URL}/reorder-pdf", wait_until="networkidle")
+    page.locator("[data-tool-file-input]").set_input_files(str(PDF_3))
+    assert_no_3d_stage(page)
+
+    cards = page.locator("[data-pdf-page-card]")
+    expect(cards).to_have_count(3)
+    # Wait for PDF.js thumbnails to finish rendering into blob URLs
+    expect(cards.nth(0).locator("img")).to_be_visible()
+
+    # Select page 1 and rotate right 90°
+    cards.nth(0).click()
+    expect(page.locator("[data-reorder-toolbar]")).to_be_visible()
+    expect(page.locator("[data-reorder-selected-count]")).to_have_text("1 selected")
+    page.locator('[data-reorder-op="rotate-right"]').click()
+    expect(cards.nth(0)).to_contain_text("90°")
+
+    # Clear selection and keyboard-reorder page 1 right with Alt+ArrowRight
+    page.locator('[data-reorder-op="clear"]').click()
+    expect(page.locator("[data-reorder-toolbar]")).to_be_hidden()
+    cards.nth(0).focus()
+    page.keyboard.press("Alt+ArrowRight")
+    expect(cards.nth(1)).to_have_attribute("data-page-number", "1")
+
+    # Select page 2 (now at index 0) and delete with native <dialog> confirmation
+    cards.nth(0).click()
+    page.locator('[data-reorder-op="delete"]').click()
+    expect(page.locator("[data-confirm-dialog]")).to_be_visible()
+    page.locator("[data-dialog-confirm]").click()
+    expect(cards).to_have_count(2)
+
+    # Undo -> back to 3 cards; Redo -> back to 2 cards
+    page.locator("[data-history-undo]").click()
+    expect(cards).to_have_count(3)
+    page.locator("[data-history-redo]").click()
+    expect(cards).to_have_count(2)
+
+    # Save PDF
+    page.locator("[data-reorder-submit]").click()
+    expect(page.locator("[data-reorder-result]")).to_be_visible()
+    expect(page.locator("[data-result-summary]")).to_have_text("3 → 2 pages")
+
+    with page.expect_download() as dl_info:
+        page.locator("[data-result-download]").click()
+    dl = dl_info.value
+    out_path = tmp_dir / dl.suggested_filename
+    dl.save_as(str(out_path))
+    assert out_path.read_bytes()[:5] == b"%PDF-"
+
+    context.close()
+
+
+def verify_pdf_to_images(browser: Browser, errors: list[str], tmp_dir: Path) -> None:
+    context = browser.new_context(
+        viewport={"width": 1280, "height": 800}, accept_downloads=True
+    )
+    page = context.new_page()
+    attach_guards(page, errors)
+
+    page.goto(f"{BASE_URL}/pdf-to-images", wait_until="networkidle")
+
+    # Encrypted and corrupt rejection
+    page.locator("[data-tool-file-input]").set_input_files(str(PDF_ENCRYPTED))
+    expect(page.locator('[data-inline-alert="error"]')).to_contain_text("password-protected")
+
+    page.locator("[data-tool-file-input]").set_input_files(str(PDF_CORRUPT))
+    expect(page.locator('[data-inline-alert="error"]')).to_contain_text("couldn't be read")
+
+    # Academic/math fixture renders via self-hosted standard_fonts/ and exports ZIP
+    page.locator("[data-tool-file-input]").set_input_files(str(PDF_ACADEMIC))
+    assert_no_3d_stage(page)
+    preview_img = page.locator("[data-pdf-to-images-preview-img]")
+    expect(preview_img).to_be_visible()
+
+    # Verify non-white rendered ink pixels on page 1 preview
+    non_white = preview_img.evaluate(
+        """(img) => {
+          const c = document.createElement('canvas');
+          c.width = img.naturalWidth;
+          c.height = img.naturalHeight;
+          const ctx = c.getContext('2d');
+          ctx.drawImage(img, 0, 0);
+          const data = ctx.getImageData(0, 0, c.width, c.height).data;
+          let dark = 0;
+          for (let i = 0; i < data.length; i += 4) {
+            if (data[i] < 230 || data[i+1] < 230 || data[i+2] < 230) dark++;
+          }
+          return dark;
+        }"""
+    )
+    assert non_white > 100, f"Expected rendered glyphs in academic PDF preview, got {non_white} dark pixels"
+
+    page.locator("[data-pdf-to-images-submit]").click()
+    expect(page.locator("[data-pdf-to-images-result]")).to_be_visible()
+    expect(page.locator("[data-result-summary]")).to_have_text("2 PNG images in ZIP")
+
+    with page.expect_download() as zip_dl_info:
+        page.locator("[data-result-download]").click()
+    zip_dl = zip_dl_info.value
+    zip_path = tmp_dir / zip_dl.suggested_filename
+    zip_dl.save_as(str(zip_path))
+    with zipfile.ZipFile(zip_path, "r") as zf:
+        names = zf.namelist()
+        assert len(names) == 2
+        for name in names:
+            assert zf.read(name)[:8] == b"\x89PNG\r\n\x1a\n"
+
+    # Single-page JPEG export
+    page.locator("[data-result-edit-again]").click()
+    page.locator('[data-segment-value="image/jpeg"]').click()
+    page.locator('[data-segment-value="range"]').click()
+    page.locator("[data-pdf-to-images-range]").fill("1")
+    page.locator("[data-pdf-to-images-submit]").click()
+    expect(page.locator("[data-pdf-to-images-result]")).to_be_visible()
+    expect(page.locator("[data-result-summary]")).to_have_text("1 JPG image")
+
+    with page.expect_download() as jpg_dl_info:
+        page.locator("[data-result-download]").click()
+    jpg_dl = jpg_dl_info.value
+    jpg_path = tmp_dir / jpg_dl.suggested_filename
+    jpg_dl.save_as(str(jpg_path))
+    assert jpg_path.read_bytes()[:2] == b"\xff\xd8"
+
+    context.close()
+
+
+def verify_images_to_pdf(browser: Browser, errors: list[str], tmp_dir: Path) -> None:
+    context = browser.new_context(
+        viewport={"width": 1280, "height": 800}, accept_downloads=True
+    )
+    page = context.new_page()
+    attach_guards(page, errors)
+
+    page.goto(f"{BASE_URL}/images-to-pdf", wait_until="networkidle")
+    page.locator("[data-tool-file-input]").set_input_files(
+        [str(IMG_LANDSCAPE), str(IMG_TRANSPARENT), str(IMG_EXIF6)]
+    )
+    assert_no_3d_stage(page)
+
+    expect(page.locator("[data-images-to-pdf-stats]")).to_contain_text("3 images")
+    rows = page.locator("[data-file-row]")
+    expect(rows).to_have_count(3)
+    # EXIF-6 portrait image shows upright 80 x 120 dimensions
+    expect(rows.nth(2)).to_contain_text("80 × 120")
+
+    # Move row 2 up via button
+    rows.nth(2).locator("[data-file-move-up]").click()
+    expect(rows.nth(1)).to_have_attribute("data-file-name", "sample-portrait-exif6.jpg")
+
+    page.locator("[data-images-to-pdf-submit]").click()
+    expect(page.locator("[data-images-to-pdf-result]")).to_be_visible()
+    expect(page.locator("[data-result-summary]")).to_have_text("3 pages")
+
+    with page.expect_download() as dl_info:
+        page.locator("[data-result-download]").click()
+    dl = dl_info.value
+    out_path = tmp_dir / dl.suggested_filename
+    dl.save_as(str(out_path))
+    assert out_path.read_bytes()[:5] == b"%PDF-"
+
+    context.close()
+
+
+def verify_responsive_and_themes(browser: Browser, errors: list[str]) -> None:
+    routes = (
+        "/merge-pdf",
+        "/split-pdf",
+        "/reorder-pdf",
+        "/pdf-to-images",
+        "/images-to-pdf",
+    )
+    for width, height in ((375, 812), (768, 1024), (1280, 800)):
+        context = browser.new_context(viewport={"width": width, "height": height})
+        page = context.new_page()
+        attach_guards(page, errors)
+
+        for route in routes:
+            page.goto(f"{BASE_URL}{route}", wait_until="networkidle")
+            assert_no_horizontal_overflow(page, route)
+
+        page.goto(f"{BASE_URL}/reorder-pdf", wait_until="networkidle")
+        page.locator("[data-tool-file-input]").set_input_files(str(PDF_3))
+        assert_no_horizontal_overflow(page, "/reorder-pdf working")
+
+        page.locator('[aria-label="Dark theme"]').click()
+        assert page.evaluate("() => document.documentElement.getAttribute('data-theme')") == "dark"
+        page.locator('[aria-label="Light theme"]').click()
+        assert page.evaluate("() => document.documentElement.getAttribute('data-theme')") == "light"
+
+        context.close()
+
+
+def main() -> None:
+    import tempfile
+
+    errors: list[str] = []
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_dir = Path(tmp)
+        with sync_playwright() as p:
+            browser = p.chromium.launch(channel="chrome", headless=True)
+            try:
+                verify_homepage_and_pdf_handoff(browser, errors)
+                verify_merge_pdf(browser, errors, tmp_dir)
+                verify_split_pdf(browser, errors, tmp_dir)
+                verify_reorder_pdf(browser, errors, tmp_dir)
+                verify_pdf_to_images(browser, errors, tmp_dir)
+                verify_images_to_pdf(browser, errors, tmp_dir)
+                verify_responsive_and_themes(browser, errors)
+            finally:
+                browser.close()
+
+    assert not errors, "Browser errors detected:\n" + "\n".join(errors)
+    print("All Phase 3 PDF tools E2E acceptance tests passed.")
+
+
+if __name__ == "__main__":
+    main()

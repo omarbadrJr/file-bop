@@ -70,7 +70,7 @@ export const TOOLS: readonly ToolDefinition[] = [
     category: 'pdf',
     description: 'Combine multiple PDF documents into one ordered file.',
     formats: 'PDF',
-    href: null,
+    href: '/merge-pdf',
     icon: () => createMergeIcon({ size: 24 }),
   },
   {
@@ -79,7 +79,7 @@ export const TOOLS: readonly ToolDefinition[] = [
     category: 'pdf',
     description: 'Extract page ranges or split individual pages into a ZIP.',
     formats: 'PDF',
-    href: null,
+    href: '/split-pdf',
     icon: () => createSplitIcon({ size: 24 }),
   },
   {
@@ -88,7 +88,7 @@ export const TOOLS: readonly ToolDefinition[] = [
     category: 'pdf',
     description: 'Rearrange, rotate, or delete pages with pointer or keyboard.',
     formats: 'PDF',
-    href: null,
+    href: '/reorder-pdf',
     icon: () => createReorderIcon({ size: 24 }),
   },
   {
@@ -97,7 +97,7 @@ export const TOOLS: readonly ToolDefinition[] = [
     category: 'pdf',
     description: 'Export PDF pages as PNG or JPEG images in a ZIP.',
     formats: 'PDF',
-    href: null,
+    href: '/pdf-to-images',
     icon: () => createPdfToImagesIcon({ size: 24 }),
   },
   {
@@ -106,7 +106,7 @@ export const TOOLS: readonly ToolDefinition[] = [
     category: 'pdf',
     description: 'Combine JPG, PNG, or WebP images into a single PDF.',
     formats: 'JPG, PNG, WebP',
-    href: null,
+    href: '/images-to-pdf',
     icon: () => createImagesToPdfIcon({ size: 24 }),
   },
   {

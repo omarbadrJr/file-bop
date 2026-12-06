@@ -176,8 +176,8 @@ Build each component once in `src/components/` and reuse it. Never restyle a com
 - No category chips on rows: the section heading and the glyph color already carry the category.
 
 ### 7.4 File row (list of selected files)
-- Each `<li>` holds: a kind glyph; the file name (`truncate min-w-0`, full name in `title`); the size (mono, tabular); the page count for PDFs; and a compact ghost `Remove` icon button with `aria-label="Remove {filename}"`.
-- Multi-file tools add a reorder handle, Alt+↑/↓ to move the focused row, and a live announcement after each move.
+- Each `<li>` holds: a drag grip glyph, a kind glyph, the file name (`truncate min-w-0`, full name in `title`), the size (mono, tabular), optional metadata (such as page count for PDFs or dimensions for images), compact `Move up` / `Move down` buttons, and a ghost `Remove` icon button with `aria-label="Remove {filename}"`.
+- Multi-file tools (`/merge-pdf`, `/images-to-pdf`) support pointer drag reordering (`--shadow-float` while dragging), `Alt+↑/↓` keyboard reordering on focused rows with a polite live-region announcement after each move, and an `Add more files` action.
 - Filenames are set with `textContent` only.
 
 ### 7.5 Settings controls
@@ -198,7 +198,7 @@ Build each component once in `src/components/` and reuse it. Never restyle a com
 - Title: the action in past tense ("Compressed", "Merged 4 PDFs").
 - Readout (mono, tabular): `4.2 MB → 1.3 MB`, plus `−68%` in `text-success` when the file got smaller. When it got larger or stayed the same, show that plainly in `text-muted` with "The output is larger than the original. Try a lower quality." Never hide it.
 - Actions: primary `Download JPG` or `Download ZIP`; secondary `Edit again`; ghost `Start over`.
-- **Use in another tool:** Active across all four image tools (`/crop-image`, `/resize-image`, `/convert-image`, `/compress-image`); clicking another image tool stages the output `Blob` as a `File` via `stageFileForToolHandoff()` and navigates straight into that tool's working state.
+- **Use in another tool:** Active across the four image tools (`/crop-image`, `/resize-image`, `/convert-image`, `/compress-image`) and across single-PDF outputs on the PDF tools (`/merge-pdf`, `/split-pdf`, `/reorder-pdf`, `/images-to-pdf` → `/pdf-to-images`, etc.); clicking another matching tool stages the output `Blob` as a `File` via `stageFileForToolHandoff()` and navigates straight into that tool's working state.
 
 ### 7.8 Inline alert
 - A box with `rounded-[10px] p-3 text-sm`, the status background and status text color, a glyph, and the message.
@@ -214,7 +214,7 @@ Build each component once in `src/components/` and reuse it. Never restyle a com
 - The choice is saved to `localStorage['filebop-theme']` (the key already used in `src/main.ts`). `public/theme-init.js` reads it synchronously and sets `data-theme` before first paint.
 
 ### 7.11 Operation animation stage
-- Implemented in `src/components/operation-animation.ts` as a `rounded-[10px] border border-borderSubtle bg-surface p-4` panel hosting the active operation's progress UI and optional 3D stage (currently active on `/compress-image` with the persistent 3D compression scene; `/crop-image`, `/resize-image`, and `/convert-image` run in clean 2D-only mode with `force2D: true` and `hideWhenIdle: true` so the preview sits directly at the top and the 2D progress/error bar appears only during processing or errors).
+- Implemented in `src/components/operation-animation.ts` as a `rounded-[10px] border border-borderSubtle bg-surface p-4` panel hosting the active operation's progress UI and optional 3D stage (currently active on `/compress-image` with the persistent 3D compression scene; `/crop-image`, `/resize-image`, `/convert-image`, and all 5 PDF tools `/merge-pdf`, `/split-pdf`, `/reorder-pdf`, `/pdf-to-images`, `/images-to-pdf` run in clean 2D-only mode with `force2D: true` and `hideWhenIdle: true` and zero 3D animations, showing real determinate page/file progress and error alerts).
 - **Optional 3D stage well:** `h-56 sm:h-64 w-full overflow-hidden rounded-[10px] border border-borderSubtle bg-recessed`, mounted only when WebGL is available and `prefers-reduced-motion` is off. Under `prefers-reduced-motion: reduce`, missing WebGL, or `webglcontextlost`, it stays hidden and collapses cleanly to the 2D progress UI (§7.6).
 - **Progress readout (§7.6):** Real progress only — determinate `h-1 rounded-full bg-brand` bar on `bg-recessed` with `font-mono text-[0.8125rem] tabular-nums` percentage when `ratio` is known, or `"Processing…"` indeterminate state with no invented percentage when `ratio` is unknown.
 - **Controls & announcements:** Keyboard-accessible `Cancel` button visible only during `preparing` / `processing`; optional **Sound toggle** button (`aria-pressed="false"`, muted by default, using `Volume off` / `Volume on` custom glyphs) shown when 3D is active; polite `aria-live="polite"` status announcements and `role="alert"` (`bg-errorBg text-error`) for blocking errors.
@@ -247,6 +247,12 @@ Build each component once in `src/components/` and reuse it. Never restyle a com
   - Flip horizontal / Flip vertical: mirrored sheet halves across a dashed center axis.
   - Undo / Redo: curved history step-back / step-forward arrows.
   - Lock / Unlock: minimal padlock outline (closed / open shackle) for `Keep aspect ratio`.
+  - Trash: bin outline with lid for deleting selected PDF pages or removing files.
+  - Close: clean `×` stroke glyph for dismiss/clear controls.
+  - Arrow up / Arrow down: directional arrows for keyboard-accessible file row reordering.
+  - Grip: six-dot/bar drag handle outline for reorderable file rows.
+  - Plus: clean `+` stroke glyph for `Add more files`.
+  - Extract: sheet with outward pull corner for extracting selected PDF pages.
 
 ---
 
@@ -278,8 +284,11 @@ Approved strings. Use them exactly, and add new ones here before using them:
 | Homepage dropzone title | Drop an image, PDF, or Markdown |
 | Dropzone secondary | or choose a file |
 | Tool not built yet | Coming soon |
-| Loading labels | Merging… / Compressing… / Cropping… / Resizing… / Converting… / Rendering pages… / Processing… |
-| Result titles | Compressed / Cropped / Resized / Converted to {format} |
+| Loading labels | Merging… / Compressing… / Cropping… / Resizing… / Converting… / Splitting… / Saving PDF… / Building PDF… / Creating ZIP… / Rendering pages… / Processing… |
+| Result titles | Compressed / Cropped / Resized / Converted to {format} / Merged {count} PDFs / Split PDF / Updated PDF / Exported {count} images / Created PDF |
+| Large PDF notice | This PDF has {count} pages. Processing runs in your browser and may take a moment. |
+| Delete pages dialog | Delete {count} pages? This can't be undone. |
+| Keep one page error | A PDF must keep at least one page. |
 | Upscaling warning | Upscaling makes the image larger than the original and may soften detail. |
 | PNG lossless note | PNG export is lossless; file size may increase compared to JPEG. |
 | JPEG transparency note | JPEG doesn't support transparency. Transparent areas will use this background color. |
