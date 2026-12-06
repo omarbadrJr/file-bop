@@ -86,9 +86,11 @@ def verify_crop_image(browser: Browser, errors: list[str], tmp_dir: Path) -> Non
 
     page.locator("[data-crop-change-file]").click()
 
-    # 2. Load 320x200 landscape PNG
+    # 2. Load 320x200 landscape PNG (verify 2D-only mode: no 3D canvas, progress hidden at idle)
     page.locator('[data-tool-file-input]').set_input_files(str(LANDSCAPE_PNG))
     expect(page.locator("[data-crop-dims-readout]")).to_have_text("320 × 200")
+    expect(page.locator("[data-operation-animation]")).to_be_hidden()
+    assert page.locator("[data-operation-stage-3d] canvas").count() == 0
 
     # Aspect preset 1:1 -> 200x200
     page.locator('[data-aspect-chip="1:1"]').click()
@@ -154,30 +156,61 @@ def verify_resize_image(browser: Browser, errors: list[str], tmp_dir: Path) -> N
     page.goto(f"{BASE_URL}/resize-image", wait_until="networkidle")
     page.locator('[data-tool-file-input]').set_input_files(str(LANDSCAPE_PNG))
     expect(page.locator("[data-resize-dims-readout]")).to_have_text("320 × 200 → 320 × 200")
+    expect(page.locator("[data-operation-animation]")).to_be_hidden()
+    assert page.locator("[data-operation-stage-3d] canvas").count() == 0
+
+    # Relative live preview at 100% matches original reference frame
+    orig_frame = page.locator("[data-resize-original-frame]")
+    preview_img = page.locator("[data-resize-preview-img]")
+    scale_summary = page.locator("[data-resize-scale-summary]")
+    expect(orig_frame).to_be_visible()
+    expect(scale_summary).to_have_text("100% (original size)")
+    orig_box_100 = orig_frame.bounding_box()
+    img_box_100 = preview_img.bounding_box()
+    assert orig_box_100 is not None and img_box_100 is not None
+    assert abs(img_box_100["width"] - orig_box_100["width"]) <= 2
+    assert abs(img_box_100["height"] - orig_box_100["height"]) <= 2
 
     lock_btn = page.locator("[data-resize-lock]")
     expect(lock_btn).to_have_attribute("aria-pressed", "true")
 
-    # Locked aspect ratio: setting width=160 updates height=100
+    # Locked aspect ratio: setting width=160 updates height=100 and halves relative preview
     w_input = page.locator("[data-resize-width]")
     h_input = page.locator("[data-resize-height]")
     w_input.fill("160")
     w_input.press("Tab")
     expect(h_input).to_have_value("100")
+    expect(scale_summary).to_contain_text("50%")
+    orig_box_50 = orig_frame.bounding_box()
+    img_box_50 = preview_img.bounding_box()
+    assert orig_box_50 is not None and img_box_50 is not None
+    assert 0.48 <= (img_box_50["width"] / orig_box_50["width"]) <= 0.52
+    assert 0.48 <= (img_box_50["height"] / orig_box_50["height"]) <= 0.52
 
-    # Unlock aspect ratio: arbitrary 150x90
+    # Unlock aspect ratio: stretched 150x180 reflects in legend and visual shape
     lock_btn.click()
     expect(lock_btn).to_have_attribute("aria-pressed", "false")
     w_input.fill("150")
     w_input.press("Tab")
-    h_input.fill("90")
+    h_input.fill("180")
     h_input.press("Tab")
-    expect(page.locator("[data-resize-dims-readout]")).to_have_text("320 × 200 → 150 × 90")
+    expect(page.locator("[data-resize-dims-readout]")).to_have_text("320 × 200 → 150 × 180")
+    expect(scale_summary).to_contain_text("stretched")
+    orig_box_stretch = orig_frame.bounding_box()
+    img_box_stretch = preview_img.bounding_box()
+    assert orig_box_stretch is not None and img_box_stretch is not None
+    assert orig_box_stretch["width"] > orig_box_stretch["height"]
+    assert img_box_stretch["height"] > img_box_stretch["width"]
 
-    # Percentage mode presets + upscaling warning
+    # Percentage mode presets: 150% enlarges relative preview above original frame + shows upscaling warning
     page.locator('[data-segment-value="percent"]').click()
     page.locator('[data-resize-preset="150"]').click()
     expect(page.locator('[data-inline-alert="warning"]')).to_be_visible()
+    orig_box_150 = orig_frame.bounding_box()
+    img_box_150 = preview_img.bounding_box()
+    assert orig_box_150 is not None and img_box_150 is not None
+    assert 1.45 <= (img_box_150["width"] / orig_box_150["width"]) <= 1.55
+    assert 1.45 <= (img_box_150["height"] / orig_box_150["height"]) <= 1.55
 
     # Pixel ceiling > 16.7 MP triggers blocking alert and disables submit
     page.locator('[data-segment-value="pixels"]').click()
@@ -226,8 +259,10 @@ def verify_convert_image(browser: Browser, errors: list[str], tmp_dir: Path) -> 
     page.locator('[data-tool-file-input]').set_input_files(str(CORRUPT_JPG))
     expect(page.locator('[data-inline-alert="error"]')).to_be_visible()
 
-    # 2. Transparent PNG -> JPEG bg control visible; hidden for PNG & WebP
+    # 2. Transparent PNG -> JPEG bg control visible; hidden for PNG & WebP; 2D-only mode
     page.locator('[data-tool-file-input]').set_input_files(str(TRANSPARENT_PNG))
+    expect(page.locator("[data-operation-animation]")).to_be_hidden()
+    assert page.locator("[data-operation-stage-3d] canvas").count() == 0
     bg_hex = page.locator('[aria-label="Background hex color"]')
     expect(bg_hex).to_be_visible()
 
@@ -346,19 +381,19 @@ def verify_responsive_theme_and_reduced_motion(
 
         context.close()
 
-    # Reduced motion skips 3D canvas while keeping 2D operation functional
+    # Reduced motion skips 3D canvas on /compress-image while keeping 2D operation functional
     rm_context = browser.new_context(
         viewport={"width": 1280, "height": 800}, reduced_motion="reduce"
     )
     rm_page = rm_context.new_page()
     attach_guards(rm_page, errors)
 
-    rm_page.goto(f"{BASE_URL}/crop-image", wait_until="networkidle")
+    rm_page.goto(f"{BASE_URL}/compress-image", wait_until="networkidle")
     rm_page.locator('[data-tool-file-input]').set_input_files(str(LANDSCAPE_PNG))
     expect(rm_page.locator("[data-operation-stage-3d]")).to_be_hidden()
     assert rm_page.locator("[data-operation-stage-3d] canvas").count() == 0
-    rm_page.locator("[data-crop-submit]").click()
-    expect(rm_page.locator("[data-crop-result]")).to_be_visible()
+    rm_page.locator("[data-compress-submit]").click()
+    expect(rm_page.locator("[data-compress-result]")).to_be_visible()
 
     rm_context.close()
 

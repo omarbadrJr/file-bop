@@ -12,6 +12,7 @@ import {
   calculateResizeDimensions,
   calculateSavingsPercent,
   clampCropRect,
+  computeRelativePreviewLayout,
   detectImageFormat,
   fitCropRectToAspect,
   getAspectRatioValue,
@@ -290,4 +291,34 @@ test('HistoryStack supports push, undo, redo, branching, revert, and max cap', (
   stack.push({ step: 4 });
   stack.push({ step: 5 });
   assert.deepEqual(stack.initial, { step: 0 });
+});
+
+test('computeRelativePreviewLayout scales original and target proportionally and detects stretch', () => {
+  const down = computeRelativePreviewLayout(320, 200, 160, 100, 500, 300);
+  assert.equal(down.originalWidth, 480);
+  assert.equal(down.originalHeight, 300);
+  assert.equal(down.targetWidth, 240);
+  assert.equal(down.targetHeight, 150);
+  assert.equal(down.widthPercent, 50);
+  assert.equal(down.heightPercent, 50);
+  assert.equal(down.isStretched, false);
+
+  const up = computeRelativePreviewLayout(320, 200, 480, 300, 500, 300);
+  assert.equal(up.originalWidth, 320);
+  assert.equal(up.originalHeight, 200);
+  assert.equal(up.targetWidth, 480);
+  assert.equal(up.targetHeight, 300);
+  assert.equal(up.widthPercent, 150);
+  assert.equal(up.heightPercent, 150);
+  assert.equal(up.isStretched, false);
+
+  const stretched = computeRelativePreviewLayout(320, 200, 150, 180, 400, 240);
+  assert.equal(stretched.isStretched, true);
+  assert.equal(stretched.widthPercent, 47);
+  assert.equal(stretched.heightPercent, 90);
+  assert.ok(stretched.stageWidth <= 400 && stretched.stageHeight <= 240);
+
+  const huge = computeRelativePreviewLayout(320, 200, 5000, 5000, 400, 300);
+  assert.ok(huge.originalWidth >= 2 && huge.originalHeight >= 2);
+  assert.ok(huge.stageWidth <= 400 && huge.stageHeight <= 300);
 });

@@ -476,3 +476,59 @@ export class HistoryStack<T> {
     this.index = 0;
   }
 }
+
+export interface RelativePreviewLayout {
+  originalWidth: number;
+  originalHeight: number;
+  targetWidth: number;
+  targetHeight: number;
+  stageWidth: number;
+  stageHeight: number;
+  widthPercent: number;
+  heightPercent: number;
+  isStretched: boolean;
+}
+
+export function computeRelativePreviewLayout(
+  sourceW: number,
+  sourceH: number,
+  targetW: number,
+  targetH: number,
+  availW: number,
+  availH: number
+): RelativePreviewLayout {
+  const safeSrcW = Math.max(1, Math.round(sourceW));
+  const safeSrcH = Math.max(1, Math.round(sourceH));
+  const safeTgtW = Math.max(1, Math.round(targetW));
+  const safeTgtH = Math.max(1, Math.round(targetH));
+  const safeAvailW = Math.max(40, availW);
+  const safeAvailH = Math.max(40, availH);
+
+  const maxDimW = Math.max(safeSrcW, safeTgtW);
+  const maxDimH = Math.max(safeSrcH, safeTgtH);
+  const scale = Math.min(safeAvailW / maxDimW, safeAvailH / maxDimH);
+
+  const originalWidth = Math.max(2, Math.round(safeSrcW * scale));
+  const originalHeight = Math.max(2, Math.round(safeSrcH * scale));
+  const targetWidth = Math.max(2, Math.round(safeTgtW * scale));
+  const targetHeight = Math.max(2, Math.round(safeTgtH * scale));
+
+  const widthPercent = Math.max(1, Math.round((safeTgtW / safeSrcW) * 100));
+  const heightPercent = Math.max(1, Math.round((safeTgtH / safeSrcH) * 100));
+
+  const srcRatio = safeSrcW / safeSrcH;
+  const tgtRatio = safeTgtW / safeTgtH;
+  const isStretched = Math.abs(tgtRatio - srcRatio) / srcRatio > 0.02;
+
+  return {
+    originalWidth,
+    originalHeight,
+    targetWidth,
+    targetHeight,
+    stageWidth: Math.max(originalWidth, targetWidth),
+    stageHeight: Math.max(originalHeight, targetHeight),
+    widthPercent,
+    heightPercent,
+    isStretched,
+  };
+}

@@ -26,6 +26,7 @@ import { mountThemeSwitch } from '../components/theme-switch.ts';
 import {
   HistoryStack,
   calculateResizeDimensions,
+  computeRelativePreviewLayout,
   detectImageFormat,
   getFormatDisplayLabel,
   type ImageFormat,
@@ -112,6 +113,7 @@ function mountResizeApp(root: HTMLElement): void {
   let animHandle: OperationAnimationHandle | null = null;
   let dropzoneHandle: ImageDropzoneHandle | null = null;
   let unbindShortcuts: (() => void) | null = null;
+  let previewResizeObserver: ResizeObserver | null = null;
 
   const revokeSourceUrl = (): void => {
     if (sourcePreviewUrl) {
@@ -128,6 +130,10 @@ function mountResizeApp(root: HTMLElement): void {
   };
 
   const cleanupWorkbench = (): void => {
+    if (previewResizeObserver) {
+      previewResizeObserver.disconnect();
+      previewResizeObserver = null;
+    }
     if (animHandle) {
       animHandle.dispose();
       animHandle = null;
@@ -310,18 +316,114 @@ function mountResizeApp(root: HTMLElement): void {
       onRedo: () => applyHistoryAction('redo'),
     });
 
-    const imgWrap = document.createElement('div');
-    imgWrap.className =
-      'flex min-h-[220px] max-h-[420px] items-center justify-center overflow-hidden rounded-[6px] bg-surface p-2';
+    const previewStage = document.createElement('div');
+    previewStage.setAttribute('data-resize-preview-stage', '');
+    previewStage.className =
+      'relative flex h-[300px] sm:h-[360px] w-full items-center justify-center overflow-hidden rounded-[6px] bg-surface p-4';
+
+    const innerStage = document.createElement('div');
+    innerStage.className = 'relative flex items-center justify-center';
+
+    const originalFrame = document.createElement('div');
+    originalFrame.setAttribute('data-resize-original-frame', '');
+    originalFrame.setAttribute('aria-hidden', 'true');
+    originalFrame.className =
+      'pointer-events-none absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 rounded-[4px] border-2 border-dashed border-borderStrong';
 
     const previewImg = document.createElement('img');
     previewImg.setAttribute('data-resize-preview-img', '');
     previewImg.src = outputPreviewUrl ?? sourcePreviewUrl;
     previewImg.alt = `Preview of ${file.name}`;
-    previewImg.className = 'max-h-[400px] max-w-full object-contain';
-    imgWrap.appendChild(previewImg);
 
-    previewMat.append(fileMetaRow, historyToolbar.element, imgWrap);
+    innerStage.append(originalFrame, previewImg);
+    previewStage.appendChild(innerStage);
+
+    const previewLegend = document.createElement('div');
+    previewLegend.setAttribute('data-resize-preview-legend', '');
+    previewLegend.className = 'flex flex-wrap items-center justify-between gap-2 text-xs text-muted';
+
+    const legendSwatches = document.createElement('div');
+    legendSwatches.className = 'flex flex-wrap items-center gap-3';
+
+    const origSwatchWrap = document.createElement('span');
+    origSwatchWrap.className = 'inline-flex items-center gap-1.5';
+    const origSwatch = document.createElement('span');
+    origSwatch.setAttribute('aria-hidden', 'true');
+    origSwatch.className =
+      'inline-block h-3 w-4 rounded-[2px] border-2 border-dashed border-borderStrong';
+    origSwatchWrap.append(origSwatch, document.createTextNode('Original'));
+
+    const newSwatchWrap = document.createElement('span');
+    newSwatchWrap.className = 'inline-flex items-center gap-1.5';
+    const newSwatch = document.createElement('span');
+    newSwatch.setAttribute('aria-hidden', 'true');
+    newSwatch.className = 'inline-block h-3 w-4 rounded-[2px] border-2 border-brand bg-brandSoft';
+    newSwatchWrap.append(newSwatch, document.createTextNode('New size'));
+
+    legendSwatches.append(origSwatchWrap, newSwatchWrap);
+
+    const scaleSummary = document.createElement('span');
+    scaleSummary.setAttribute('data-resize-scale-summary', '');
+    scaleSummary.className = 'font-mono tabular-nums text-ink';
+
+    previewLegend.append(legendSwatches, scaleSummary);
+
+    const updateRelativePreview = (): void => {
+      if (latestResult) {
+        originalFrame.hidden = true;
+        previewLegend.hidden = true;
+        innerStage.style.width = '';
+        innerStage.style.height = '';
+        previewImg.style.width = '';
+        previewImg.style.height = '';
+        previewImg.className = 'max-h-[268px] sm:max-h-[328px] max-w-full object-contain';
+        return;
+      }
+
+      const current = draftState;
+      if (!current) return;
+
+      originalFrame.hidden = false;
+      previewLegend.hidden = false;
+
+      const availW = previewStage.clientWidth > 32 ? previewStage.clientWidth - 32 : 520;
+      const availH = previewStage.clientHeight > 32 ? previewStage.clientHeight - 32 : 280;
+      const layout = computeRelativePreviewLayout(
+        sourceWidth,
+        sourceHeight,
+        current.width,
+        current.height,
+        availW,
+        availH
+      );
+
+      innerStage.style.width = `${layout.stageWidth}px`;
+      innerStage.style.height = `${layout.stageHeight}px`;
+      originalFrame.style.width = `${layout.originalWidth}px`;
+      originalFrame.style.height = `${layout.originalHeight}px`;
+      previewImg.style.width = `${layout.targetWidth}px`;
+      previewImg.style.height = `${layout.targetHeight}px`;
+
+      const isChanged = current.width !== sourceWidth || current.height !== sourceHeight;
+      previewImg.className = isChanged
+        ? 'block shrink-0 rounded-[2px] border-2 border-brand object-fill'
+        : 'block shrink-0 rounded-[2px] border border-borderSubtle object-fill';
+
+      if (!isChanged) {
+        scaleSummary.textContent = '100% (original size)';
+      } else if (layout.isStretched) {
+        scaleSummary.textContent = `Width ${layout.widthPercent}%, height ${layout.heightPercent}% (stretched)`;
+      } else {
+        scaleSummary.textContent = `${layout.widthPercent}% of original`;
+      }
+    };
+
+    previewResizeObserver = new ResizeObserver(() => {
+      updateRelativePreview();
+    });
+    previewResizeObserver.observe(previewStage);
+
+    previewMat.append(fileMetaRow, historyToolbar.element, previewStage, previewLegend);
     leftCol.append(stageHost, previewMat);
 
     const rightCol = document.createElement('aside');
@@ -711,6 +813,8 @@ function mountResizeApp(root: HTMLElement): void {
             );
           }
         }
+
+        updateRelativePreview();
       };
 
       syncControlsFromDraft = (): void => {
@@ -784,6 +888,7 @@ function mountResizeApp(root: HTMLElement): void {
           : 'The output is larger than the original. Try a lower quality.';
 
       dimsEl.textContent = `${result.width} × ${result.height}`;
+      updateRelativePreview();
 
       rightCol.appendChild(
         createResultCard({
@@ -804,6 +909,7 @@ function mountResizeApp(root: HTMLElement): void {
             }
             controller.reset();
             renderSettingsPanel();
+            updateRelativePreview();
           },
           onStartOver: () => renderEmptyState(),
         })
@@ -818,11 +924,12 @@ function mountResizeApp(root: HTMLElement): void {
 
     grid.append(leftCol, rightCol);
     root.appendChild(grid);
+    updateRelativePreview();
 
     animHandle = mountOperationAnimation(stageHost, {
       controller,
-      modelId: 'press-machine',
-      persistentStage: true,
+      force2D: true,
+      hideWhenIdle: true,
     });
   };
 

@@ -841,8 +841,8 @@ function mountCropApp(root: HTMLElement): void {
 
     animHandle = mountOperationAnimation(stageHost, {
       controller,
-      modelId: 'scissors',
-      persistentStage: true,
+      force2D: true,
+      hideWhenIdle: true,
     });
   };
 

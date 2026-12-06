@@ -13,6 +13,8 @@ export interface OperationAnimationOptions {
   force2D?: boolean;
   /** Keep the 3D stage mounted on idle/success (e.g. for interactive tool workbench). */
   persistentStage?: boolean;
+  /** Hide the progress panel while idle or completed (show during active processing, errors, or cancel). */
+  hideWhenIdle?: boolean;
 }
 
 export interface OperationAnimationHandle {
@@ -36,7 +38,14 @@ export function mountOperationAnimation(
   container: HTMLElement,
   options: OperationAnimationOptions
 ): OperationAnimationHandle {
-  const { controller, scene, modelId, force2D = false, persistentStage = false } = options;
+  const {
+    controller,
+    scene,
+    modelId,
+    force2D = false,
+    persistentStage = false,
+    hideWhenIdle = false,
+  } = options;
 
   const root = document.createElement('section');
   root.setAttribute('data-operation-animation', '');
@@ -225,6 +234,10 @@ export function mountOperationAnimation(
   const renderSnapshot = (snapshot: OperationSnapshot<unknown>): void => {
     const { state, progress, error } = snapshot;
     const isActive = state === 'preparing' || state === 'processing' || state === 'finalizing';
+
+    if (hideWhenIdle) {
+      root.hidden = state === 'idle' || state === 'success';
+    }
 
     cancelBtn.hidden = !isActive;
 

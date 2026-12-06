@@ -502,8 +502,8 @@ function mountConvertApp(root: HTMLElement): void {
 
     animHandle = mountOperationAnimation(stageHost, {
       controller,
-      modelId: 'dimensional-doorway',
-      persistentStage: true,
+      force2D: true,
+      hideWhenIdle: true,
     });
   };
 
