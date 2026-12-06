@@ -10,3 +10,6 @@
 
 /assets/models/*
   Cache-Control: public, max-age=86400, must-revalidate
+
+/assets/pdfjs/*
+  Cache-Control: public, max-age=86400, must-revalidate

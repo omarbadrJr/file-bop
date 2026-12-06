@@ -49,7 +49,7 @@ Each tool is served as a dedicated static HTML route built by Vite's multi-page 
 
 - `/` — Directory homepage (browse/search tools, privacy summary, quick actions)
 - `/crop-image`, `/resize-image`, `/convert-image`, `/compress-image` — Image workbench routes
-- `/merge-pdf`, `/split-pdf`, `/reorder-pdf`, `/pdf-to-image`, `/images-to-pdf` — PDF workbench routes
+- `/merge-pdf`, `/split-pdf`, `/reorder-pdf`, `/pdf-to-images`, `/images-to-pdf` — PDF workbench routes
 - `/markdown-to-pdf`, `/markdown-to-html`, `/markdown-editor`, `/html-to-markdown` — Markdown workbench routes
 - `/privacy`, `/supported-formats` — Static informational pages
 
