@@ -4,7 +4,7 @@ import '@fontsource-variable/jetbrains-mono';
 import 'virtual:uno.css';
 import '../styles/tokens.css';
 
-import { mountGlobalFileDrop } from '../components/global-drop.ts';
+import { mountGlobalFileDrop, selectSingleDroppedFile } from '../components/global-drop.ts';
 import {
   bindHistoryShortcuts,
   createBackgroundColorControl,
@@ -487,8 +487,11 @@ function mountCompressApp(root: HTMLElement): void {
     onDragChange(active) {
       dropzoneHandle?.setDragActive(active);
     },
-    onDrop(file) {
-      void acceptImageFile(file);
+    onDropFiles(files) {
+      const picked = selectSingleDroppedFile(files, 'Compress Image', 'image');
+      if (picked) {
+        void acceptImageFile(picked);
+      }
     },
   });
 

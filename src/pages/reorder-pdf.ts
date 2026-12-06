@@ -5,7 +5,7 @@ import 'virtual:uno.css';
 import '../styles/tokens.css';
 
 import { openConfirmDialog } from '../components/dialog.ts';
-import { mountGlobalFileDrop } from '../components/global-drop.ts';
+import { mountGlobalFileDrop, selectSingleDroppedFile } from '../components/global-drop.ts';
 import {
   createExtractIcon,
   createRotateLeftIcon,
@@ -592,8 +592,11 @@ function mountReorderPdfApp(root: HTMLElement): void {
     onDragChange(active) {
       dropzoneHandle?.setDragActive(active);
     },
-    onDrop(file) {
-      void acceptPdfFile(file);
+    onDropFiles(files) {
+      const picked = selectSingleDroppedFile(files, 'Reorder & Rotate', 'PDF');
+      if (picked) {
+        void acceptPdfFile(picked);
+      }
     },
   });
 

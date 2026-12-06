@@ -4,7 +4,7 @@ import '@fontsource-variable/jetbrains-mono';
 import 'virtual:uno.css';
 import '../styles/tokens.css';
 
-import { mountGlobalFileDrop } from '../components/global-drop.ts';
+import { mountGlobalFileDrop, selectSingleDroppedFile } from '../components/global-drop.ts';
 import {
   createInlineAlert,
   createPanelActionBar,
@@ -499,8 +499,11 @@ function mountPdfToImagesApp(root: HTMLElement): void {
     onDragChange(active) {
       dropzoneHandle?.setDragActive(active);
     },
-    onDrop(file) {
-      void acceptPdfFile(file);
+    onDropFiles(files) {
+      const picked = selectSingleDroppedFile(files, 'PDF to Images', 'PDF');
+      if (picked) {
+        void acceptPdfFile(picked);
+      }
     },
   });
 

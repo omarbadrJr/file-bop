@@ -27,7 +27,7 @@ import { inspectPdfMetadata } from '../operations/pdf/pdf-lib-client.ts';
 import { reorderItems } from '../operations/pdf/pdf-math.ts';
 import { triggerBlobDownload } from '../operations/shared/download.ts';
 import { OperationController } from '../operations/shared/operation-controller.ts';
-import { consumeFileFromHandoff } from '../utils/file-handoff.ts';
+import { consumeFilesFromHandoff } from '../utils/file-handoff.ts';
 import { formatFileSize } from '../utils/format-size.ts';
 
 interface MergeFileEntry {
@@ -376,9 +376,9 @@ function mountMergePdfApp(root: HTMLElement): void {
 
   renderEmptyState();
 
-  void consumeFileFromHandoff().then((handoffFile) => {
-    if (handoffFile) {
-      void acceptPdfFiles([handoffFile]);
+  void consumeFilesFromHandoff().then((handoffFiles) => {
+    if (handoffFiles.length > 0) {
+      void acceptPdfFiles(handoffFiles);
     }
   });
 

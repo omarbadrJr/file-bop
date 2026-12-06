@@ -1,5 +1,6 @@
 import { prefersReducedMotion } from '../animations/animation-config.ts';
-import { stageFileForToolHandoff } from '../utils/file-handoff.ts';
+import { clearFileHandoff, stageFileForToolHandoff } from '../utils/file-handoff.ts';
+import { openStartOverDialog } from './dialog.ts';
 import {
   createAlertIcon,
   createDropzoneIcon,
@@ -7,7 +8,7 @@ import {
   createUndoIcon,
 } from './icons.ts';
 import { showToast } from './toast.ts';
-import { TOOLS, renderToolRow } from './tools.ts';
+import { TOOLS, getStartOverNewFileLabel, renderToolRow } from './tools.ts';
 
 export type InlineAlertVariant = 'error' | 'warning' | 'info' | 'success';
 
@@ -602,9 +603,23 @@ export function createResultCard(options: ResultCardOptions): DocumentFragment {
   startOverBtn.type = 'button';
   startOverBtn.setAttribute('data-result-start-over', '');
   startOverBtn.className =
-    'h-10 w-full cursor-pointer rounded-[10px] px-4 text-sm font-medium text-muted transition-colors hover:bg-recessed hover:text-ink';
+    'h-10 w-full cursor-pointer rounded-[10px] border border-borderStrong bg-recessed px-4 text-sm font-semibold text-ink transition-colors hover:bg-surface active:translate-y-px';
   startOverBtn.textContent = 'Start over';
-  startOverBtn.addEventListener('click', options.onStartOver);
+  startOverBtn.addEventListener('click', () => {
+    const choiceConfig = getStartOverNewFileLabel(options.currentToolId);
+    void openStartOverDialog({
+      newFileLabel: choiceConfig.label,
+      plural: choiceConfig.plural,
+    }).then((choice) => {
+      if (choice === 'new-file') {
+        options.onStartOver();
+      } else if (choice === 'home') {
+        void clearFileHandoff().finally(() => {
+          window.location.href = '/';
+        });
+      }
+    });
+  });
 
   actions.append(downloadBtn, editAgainBtn, startOverBtn);
   frag.append(sizeReadout, deltaNote, actions);

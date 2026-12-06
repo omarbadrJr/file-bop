@@ -13,6 +13,7 @@ LANDSCAPE_PNG = FIXTURES / "sample-landscape.png"
 TRANSPARENT_PNG = FIXTURES / "sample-transparent.png"
 EXIF6_JPG = FIXTURES / "sample-portrait-exif6.jpg"
 CORRUPT_JPG = FIXTURES / "corrupt-image.jpg"
+SAMPLE_PDF = FIXTURES / "sample-3page.pdf"
 
 
 def attach_guards(page: Page, errors: list[str]) -> None:
@@ -55,10 +56,41 @@ def verify_homepage_and_handoff(browser: Browser, errors: list[str]) -> None:
         link = page.locator(f'#image-tools a[href="{href}"]')
         expect(link).to_be_visible()
 
-    # Drop/choose sample-landscape.png in homepage dropzone and hand off to /crop-image
     file_input = page.locator('[data-homepage-dropzone] input[type="file"]')
-    file_input.set_input_files(str(LANDSCAPE_PNG))
 
+    # Mixed file types show clear inline error
+    file_input.set_input_files([str(LANDSCAPE_PNG), str(SAMPLE_PDF)])
+    expect(page.locator('[data-homepage-dropzone] [data-inline-alert="error"]')).to_contain_text(
+        "same type"
+    )
+
+    # Multi-image selection keeps all images and offers Images to PDF
+    file_input.set_input_files([str(LANDSCAPE_PNG), str(TRANSPARENT_PNG)])
+    expect(page.locator("[data-homepage-file-item]")).to_have_count(2)
+    expect(page.locator("[data-homepage-multi-note]")).to_be_visible()
+    expect(page.locator('[data-homepage-dropzone] a[href="/images-to-pdf"]')).to_be_visible()
+    assert page.locator('[data-homepage-dropzone] a[href="/crop-image"]').count() == 0
+
+    # Removing one file reveals single-image tools again
+    page.locator("[data-homepage-file-remove]").nth(1).click()
+    assert page.locator("[data-homepage-file-item]").count() == 0
+    expect(page.locator('[data-homepage-dropzone] a[href="/crop-image"]')).to_be_visible()
+
+    # Add more files appends second image back and hands both off to /images-to-pdf
+    page.locator('[data-homepage-add-more] input[type="file"]').set_input_files(
+        str(TRANSPARENT_PNG)
+    )
+    expect(page.locator("[data-homepage-file-item]")).to_have_count(2)
+    page.locator('[data-homepage-dropzone] a[href="/images-to-pdf"]').click()
+    page.wait_for_url("**/images-to-pdf")
+    expect(page.locator("[data-images-to-pdf-stats]")).to_contain_text("2 images")
+    expect(page.locator("[data-file-row]")).to_have_count(2)
+
+    # Single-image handoff from homepage to /crop-image
+    page.goto(f"{BASE_URL}/", wait_until="networkidle")
+    page.locator('[data-homepage-dropzone] input[type="file"]').set_input_files(
+        str(LANDSCAPE_PNG)
+    )
     handoff_link = page.locator('[data-homepage-dropzone] a[href="/crop-image"]')
     expect(handoff_link).to_be_visible()
     handoff_link.click()
@@ -66,6 +98,20 @@ def verify_homepage_and_handoff(browser: Browser, errors: list[str]) -> None:
 
     expect(page.locator("[data-crop-canvas]")).to_be_visible()
     expect(page.locator("[data-crop-dims-readout]")).to_have_text("320 × 200")
+
+    # Dropping multiple images on a single-file tool opens first and notifies user
+    png_bytes = LANDSCAPE_PNG.read_bytes()
+    second_bytes = TRANSPARENT_PNG.read_bytes()
+    page.evaluate(
+        """([bytesA, bytesB]) => {
+          const dt = new DataTransfer();
+          dt.items.add(new File([new Uint8Array(bytesA)], 'drop-one.png', { type: 'image/png' }));
+          dt.items.add(new File([new Uint8Array(bytesB)], 'drop-two.png', { type: 'image/png' }));
+          window.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt }));
+        }""",
+        [list(png_bytes), list(second_bytes)],
+    )
+    expect(page.locator("[data-toast]")).to_contain_text("opens one image at a time")
 
     context.close()
 
@@ -315,8 +361,18 @@ def verify_convert_image(browser: Browser, errors: list[str], tmp_dir: Path) -> 
     jpg_dl.save_as(str(jpg_path))
     assert jpg_path.read_bytes()[:2] == b"\xff\xd8"
 
-    # 3. Opaque PNG -> JPEG background control stays hidden
+    # 3. Start over dialog -> Escape cancels; "Convert new file" resets to empty dropzone
     page.locator("[data-result-start-over]").click()
+    start_dialog = page.locator("[data-start-over-dialog]")
+    expect(start_dialog).to_be_visible()
+    expect(page.locator("[data-start-over-new-file]")).to_have_text("Convert new file")
+    expect(page.locator("[data-start-over-home]")).to_have_text("Go to home screen")
+    page.keyboard.press("Escape")
+    expect(start_dialog).to_be_hidden()
+    expect(page.locator("[data-convert-result]")).to_be_visible()
+
+    page.locator("[data-result-start-over]").click()
+    page.locator("[data-start-over-new-file]").click()
     page.locator('[data-tool-file-input]').set_input_files(str(LANDSCAPE_PNG))
     page.locator('[data-segment-value="image/jpeg"]').click()
     expect(page.locator('[aria-label="Background hex color"]')).to_be_hidden()
@@ -347,11 +403,18 @@ def verify_compress_image(browser: Browser, errors: list[str]) -> None:
     expect(page.locator('[data-handoff-tool="convert-image"]')).to_be_visible()
     assert page.locator('[data-handoff-tool="compress-image"]').count() == 0
 
-    # Opaque image keeps JPEG bg picker hidden
+    # Opaque image keeps JPEG bg picker hidden, then "Go to home screen" from Start over popup
     page.locator("[data-result-start-over]").click()
+    expect(page.locator("[data-start-over-new-file]")).to_have_text("Compress new file")
+    page.locator("[data-start-over-new-file]").click()
     page.locator('[data-tool-file-input]').set_input_files(str(LANDSCAPE_PNG))
     page.locator('[data-segment-value="image/jpeg"]').click()
     expect(page.locator('[aria-label="Background hex color"]')).to_be_hidden()
+    page.locator("[data-compress-submit]").click()
+    expect(page.locator("[data-compress-result]")).to_be_visible()
+    page.locator("[data-result-start-over]").click()
+    page.locator("[data-start-over-home]").click()
+    page.wait_for_url(f"{BASE_URL}/")
 
     context.close()
 

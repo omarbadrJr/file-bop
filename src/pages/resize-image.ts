@@ -4,7 +4,7 @@ import '@fontsource-variable/jetbrains-mono';
 import 'virtual:uno.css';
 import '../styles/tokens.css';
 
-import { mountGlobalFileDrop } from '../components/global-drop.ts';
+import { mountGlobalFileDrop, selectSingleDroppedFile } from '../components/global-drop.ts';
 import { createLockIcon, createUnlockIcon } from '../components/icons.ts';
 import {
   bindHistoryShortcuts,
@@ -938,8 +938,11 @@ function mountResizeApp(root: HTMLElement): void {
     onDragChange(active) {
       dropzoneHandle?.setDragActive(active);
     },
-    onDrop(file) {
-      void acceptImageFile(file);
+    onDropFiles(files) {
+      const picked = selectSingleDroppedFile(files, 'Resize Image', 'image');
+      if (picked) {
+        void acceptImageFile(picked);
+      }
     },
   });
 

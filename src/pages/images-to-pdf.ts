@@ -39,7 +39,7 @@ import {
 import { triggerBlobDownload } from '../operations/shared/download.ts';
 import { checkCanvasPixelLimit, validateFileType } from '../operations/shared/file-validation.ts';
 import { OperationController } from '../operations/shared/operation-controller.ts';
-import { consumeFileFromHandoff } from '../utils/file-handoff.ts';
+import { consumeFilesFromHandoff } from '../utils/file-handoff.ts';
 import { formatFileSize } from '../utils/format-size.ts';
 
 interface ImageEntry {
@@ -437,9 +437,9 @@ function mountImagesToPdfApp(root: HTMLElement): void {
 
   renderEmptyState();
 
-  void consumeFileFromHandoff().then((handoffFile) => {
-    if (handoffFile) {
-      void acceptImageFiles([handoffFile]);
+  void consumeFilesFromHandoff().then((handoffFiles) => {
+    if (handoffFiles.length > 0) {
+      void acceptImageFiles(handoffFiles);
     }
   });
 

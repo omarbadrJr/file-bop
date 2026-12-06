@@ -98,7 +98,7 @@ Rules:
 ### 6.2 Homepage (`/`)
 Sections, in this order and nothing else:
 1. **Hero Stage.** `mx-auto max-w-[960px] text-center`. Oversized 3-line kinetic display `h1` with a drawable accent underline swoosh and concise subcopy (`max-w-[54ch] mx-auto`) from §10, directly above the **Giant Focal Dropzone** (`max-w-[780px] mx-auto`, `min-h-[240px] sm:min-h-[300px]`, `rounded-[18px]`) flanked by the Mint and Marigold tilted back sheets (which fan outward as you scroll), with a magnetic Cobalt Ink `"Choose a file"` CTA visual, three category format chips (`JPG, PNG, WebP` / `PDF` / `MD, HTML`), and the privacy line below. Subtle SVG drafting arcs connect 4 floating studio file cards (`JPG`, `CROP`, `PDF`, `MD`) in the outer corners across all screen sizes (compact on mobile/tablet, full-size on desktop).
-2. **After a drop.** The dropzone's content is replaced by a panel showing the file name (truncated), size, and kind, then the matching tools as tool rows (§7.3), and a secondary button "Choose a different file". Selected files reach the tool page via the ephemeral IndexedDB + `sessionStorage` handoff in `src/utils/file-handoff.ts` (§13 item 4).
+2. **After a drop.** The dropzone's content is replaced by a panel showing either the single file (truncated name, size, and kind) or multiple selected files of the same kind (file count, total size, a compact scrollable list of file rows with individual `Remove` buttons, and an `Add more files` action). Matching tools appear as tool rows (§7.3) filtered by count (2+ PDFs match `Merge PDF`; 2+ images match `Images to PDF`, with a plain-language note explaining single-file tools), alongside a secondary button `"Choose a different file"` / `"Choose different files"`. Unsupported or mixed-kind batches show an inline error or warning without silently losing valid files. Selected files reach the tool page via the ephemeral IndexedDB + `sessionStorage` handoff in `src/utils/file-handoff.ts` (§13 item 4).
 3. **Pinned Scroll-Driven Workflow Stage (`#how-it-works`).** Between the hero and the directory: on desktop (`lg:h-[210vh]` outer container with a sticky `lg:top-14 lg:h-[calc(100dvh-3.5rem)]` stage; un-pinned cleanly on mobile and under `prefers-reduced-motion`), an oversized kinetic background watermark glides horizontally while Anime.js v5 `onScroll` scrubs `svg.createDrawable`, `svg.createMotionPath`, a rotating engine ring, and a drawable export checkmark across the 3 narrative lines (*Drop any file locally → Process right in memory → Save straight to disk*).
 4. **Kinetic Scroll Ribbon.** A full-bleed tilted Cobalt Ink band bridging the storytelling stage into the directory with scroll-scrubbed horizontal typography.
 5. **Tool directory.** `mx-auto max-w-[1120px]`. Opens with an interactive **category filter bar** (`All tools`, `Images`, `PDF`, `Markdown`) so users can browse all sections or focus on one category. Each category section (`Image tools`, `PDF tools`, `Markdown tools`) has a bold color-anchored header (short `24px × 6px` rounded category bar + `h2` + plain count such as `4 tools`), followed by clean 2-column tool rows (`sm:grid-cols-2`) with subtle 3D tilt-up entrances.
@@ -197,7 +197,8 @@ Build each component once in `src/components/` and reuse it. Never restyle a com
 ### 7.7 Result card
 - Title: the action in past tense ("Compressed", "Merged 4 PDFs").
 - Readout (mono, tabular): `4.2 MB → 1.3 MB`, plus `−68%` in `text-success` when the file got smaller. When it got larger or stayed the same, show that plainly in `text-muted` with "The output is larger than the original. Try a lower quality." Never hide it.
-- Actions: primary `Download JPG` or `Download ZIP`; secondary `Edit again`; ghost `Start over`.
+- Actions: primary `Download JPG` or `Download ZIP`; secondary `Edit again`; high-contrast bordered secondary `Start over` (`border border-borderStrong bg-recessed text-ink font-semibold hover:bg-surface`, never dimmed `text-muted`).
+- Clicking `Start over` opens a native `<dialog>` choice popup (`showModal()`) asking `"What would you like to do next?"` with two clear choices: a primary `<Verb> new file(s)` action (`Crop new file`, `Resize new file`, `Convert new file`, `Compress new file`, `Merge new files`, `Split new file`, `Reorder new file`, `Export new file`, `Combine new files`) that resets the current tool to its empty dropzone, and a secondary `Go to home screen` action that navigates to `/`, plus `Cancel` / Escape to stay on the result screen.
 - **Use in another tool:** Active across the four image tools (`/crop-image`, `/resize-image`, `/convert-image`, `/compress-image`) and across single-PDF outputs on the PDF tools (`/merge-pdf`, `/split-pdf`, `/reorder-pdf`, `/images-to-pdf` → `/pdf-to-images`, etc.); clicking another matching tool stages the output `Blob` as a `File` via `stageFileForToolHandoff()` and navigates straight into that tool's working state.
 
 ### 7.8 Inline alert
@@ -207,7 +208,7 @@ Build each component once in `src/components/` and reuse it. Never restyle a com
 
 ### 7.9 Toast and dialog
 - **Toast:** supplementary only (e.g., "Downloaded report-merged.pdf"). Bottom-center on mobile, bottom-right on desktop. `bg-surface` with a border and `--shadow-float`. It dismisses itself after 5s, pauses on hover or focus, and lives inside an `aria-live="polite"` region. A toast is never the only place an error appears.
-- **Dialog:** a native `<dialog>` opened with `showModal()`, used to confirm destructive actions. Example: "Delete 3 pages? This can't be undone." with a destructive `Delete pages` button and a secondary `Cancel`. Set `overscroll-behavior: contain`; Escape closes it; focus returns to the button that opened it.
+- **Dialog:** a native `<dialog>` opened with `showModal()`, used both to confirm destructive actions (example: "Delete 3 pages? This can't be undone." with a destructive `Delete pages` button and a secondary `Cancel`) and for the post-process `Start over` choice prompt (`"What would you like to do next?"` with `<Verb> new file(s)`, `Go to home screen`, and `Cancel`). Set `overscroll-behavior: contain`; Escape closes it; focus returns to the button that opened it.
 
 ### 7.10 Theme switch
 - Three options, System / Light / Dark, as a radio group of compact icon buttons (monitor, sun, and moon glyphs) on a `bg-recessed rounded-full` track. Each option has an `aria-label` and a `title`; the selected one is `bg-surface text-ink`.
@@ -282,10 +283,13 @@ Approved strings. Use them exactly, and add new ones here before using them:
 | Privacy line (under dropzones) | Processed on your device. Never uploaded. |
 | Footer | Files are processed in your browser and never uploaded. |
 | Homepage dropzone title | Drop an image, PDF, or Markdown |
+| Homepage dropzone button | Choose files |
 | Dropzone secondary | or choose a file |
+| Homepage multi-file actions | Add more files / Choose a different file / Choose different files |
 | Tool not built yet | Coming soon |
 | Loading labels | Merging… / Compressing… / Cropping… / Resizing… / Converting… / Splitting… / Saving PDF… / Building PDF… / Creating ZIP… / Rendering pages… / Processing… |
 | Result titles | Compressed / Cropped / Resized / Converted to {format} / Merged {count} PDFs / Split PDF / Updated PDF / Exported {count} images / Created PDF |
+| Start over choice dialog | What would you like to do next? / Crop new file / Resize new file / Convert new file / Compress new file / Merge new files / Split new file / Reorder new file / Export new file / Combine new files / Open new file / Go to home screen / Cancel |
 | Large PDF notice | This PDF has {count} pages. Processing runs in your browser and may take a moment. |
 | Delete pages dialog | Delete {count} pages? This can't be undone. |
 | Keep one page error | A PDF must keep at least one page. |
@@ -297,6 +301,8 @@ Approved strings. Use them exactly, and add new ones here before using them:
 | Unreadable file | This file couldn't be read. It may be damaged or not really a {format} file. Try exporting it again. |
 | Image too large | This image is {w} × {h} (about {mp} MP), which is more than your browser can process safely. Resize it below {limit} MP, then try again. |
 | Unsupported format | FileBop doesn't open {ext} files yet. Supported formats: JPG, PNG, WebP, PDF, MD and HTML. |
+| Mixed file types error | Drop files of the same type (multiple PDFs or multiple images) to open them together. |
+| Single-file multi-drop toast | {Tool} opens one {kind} at a time. Opened {name} and skipped {count} other {file/files}. |
 
 Rules:
 - Never promise "unlimited", "no limits", "any size", "lossless", "zero network requests", or that a PDF will get smaller (SPEC §2.2 and §5.3).
@@ -343,7 +349,7 @@ Recorded defaults (2026-12-04). Change them here, not in code:
 1. The homepage dropzone works: it accepts a file, detects its kind, and shows the matching tools (§6.2).
 2. Tools that aren't built yet appear as non-link rows marked "Coming soon" (§7.3).
 3. Casing: tool names in Title Case, everything else in sentence case (§4).
-4. **Homepage-to-tool file handoff (`src/utils/file-handoff.ts`):** When the user clicks an available matching tool after dropping a file on `/`, the file is staged in a single-slot ephemeral IndexedDB record paired with a `sessionStorage` handoff flag, immediately read and deleted when the tool page opens, and swept on load/expiry (60s) so user files are never persistently stored.
+4. **Homepage-to-tool file handoff (`src/utils/file-handoff.ts`):** When the user clicks an available matching tool after dropping one or more files on `/`, `stageFilesForToolHandoff` stages the file array in a single-slot ephemeral IndexedDB record paired with a `sessionStorage` handoff flag, immediately read (`consumeFilesFromHandoff` / `consumeFileFromHandoff`) and deleted when the tool page opens, and swept on load/expiry (60s) so user files are never persistently stored.
 
 Still open (decide before building):
 1. The HEIC rejection message may change if HEIC support ships in Phase 5.

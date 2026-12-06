@@ -4,7 +4,7 @@ import '@fontsource-variable/jetbrains-mono';
 import 'virtual:uno.css';
 import '../styles/tokens.css';
 
-import { mountGlobalFileDrop } from '../components/global-drop.ts';
+import { mountGlobalFileDrop, selectSingleDroppedFile } from '../components/global-drop.ts';
 import {
   createInlineAlert,
   createPanelActionBar,
@@ -433,8 +433,11 @@ function mountSplitPdfApp(root: HTMLElement): void {
     onDragChange(active) {
       dropzoneHandle?.setDragActive(active);
     },
-    onDrop(file) {
-      void acceptPdfFile(file);
+    onDropFiles(files) {
+      const picked = selectSingleDroppedFile(files, 'Split PDF', 'PDF');
+      if (picked) {
+        void acceptPdfFile(picked);
+      }
     },
   });
 

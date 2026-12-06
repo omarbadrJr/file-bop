@@ -1,4 +1,22 @@
 import { createDropzoneIcon } from './icons.ts';
+import { showToast } from './toast.ts';
+
+export function selectSingleDroppedFile(
+  files: File[],
+  toolName: string,
+  kindLabel: string,
+): File | null {
+  const first = files[0];
+  if (!first) return null;
+  if (files.length > 1) {
+    const extraCount = files.length - 1;
+    const noun = extraCount === 1 ? 'file' : 'files';
+    showToast(
+      `${toolName} opens one ${kindLabel} at a time. Opened ${first.name} and skipped ${extraCount} other ${noun}.`,
+    );
+  }
+  return first;
+}
 
 export interface GlobalFileDropOptions {
   onDrop?: (file: File) => void;

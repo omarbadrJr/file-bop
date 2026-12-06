@@ -71,6 +71,29 @@ def verify_homepage_and_pdf_handoff(browser: Browser, errors: list[str]) -> None
     ):
         expect(page.locator(f'#pdf-tools a[href="{href}"]')).to_be_visible()
 
+    # Multi-PDF drag & drop via DataTransfer captures all PDFs and hands off to /merge-pdf
+    pdf3_bytes = list(PDF_3.read_bytes())
+    pdf2_bytes = list(PDF_2.read_bytes())
+    page.evaluate(
+        """([bytesA, bytesB]) => {
+          const dt = new DataTransfer();
+          dt.items.add(new File([new Uint8Array(bytesA)], 'sample-3page.pdf', { type: 'application/pdf' }));
+          dt.items.add(new File([new Uint8Array(bytesB)], 'sample-2page.pdf', { type: 'application/pdf' }));
+          window.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt }));
+        }""",
+        [pdf3_bytes, pdf2_bytes],
+    )
+    expect(page.locator("[data-homepage-file-item]")).to_have_count(2)
+    expect(page.locator("[data-homepage-multi-note]")).to_be_visible()
+    merge_handoff = page.locator('[data-homepage-dropzone] a[href="/merge-pdf"]')
+    expect(merge_handoff).to_be_visible()
+    merge_handoff.click()
+    page.wait_for_url("**/merge-pdf")
+    expect(page.locator("[data-merge-stats]")).to_contain_text("2 PDFs")
+    expect(page.locator("[data-merge-stats]")).to_contain_text("5 pages")
+
+    # Single-PDF selection hands off to /split-pdf
+    page.goto(f"{BASE_URL}/", wait_until="networkidle")
     page.locator('[data-homepage-dropzone] input[type="file"]').set_input_files(str(PDF_3))
     handoff_link = page.locator('[data-homepage-dropzone] a[href="/split-pdf"]')
     expect(handoff_link).to_be_visible()
@@ -126,6 +149,14 @@ def verify_merge_pdf(browser: Browser, errors: list[str], tmp_dir: Path) -> None
     dl.save_as(str(out_path))
     assert out_path.read_bytes()[:5] == b"%PDF-"
     expect(page.locator("[data-toast]")).to_be_visible()
+
+    # Verify Start over popup on Merge PDF shows "Merge new files" & "Go to home screen"
+    page.locator("[data-result-start-over]").click()
+    expect(page.locator("[data-start-over-dialog]")).to_be_visible()
+    expect(page.locator("[data-start-over-new-file]")).to_have_text("Merge new files")
+    expect(page.locator("[data-start-over-home]")).to_have_text("Go to home screen")
+    page.locator("[data-dialog-cancel]").click()
+    expect(page.locator("[data-merge-result]")).to_be_visible()
 
     # Cross-tool handoff to /reorder-pdf
     page.locator('[data-handoff-tool="reorder-pdf"]').click()
@@ -188,6 +219,12 @@ def verify_split_pdf(browser: Browser, errors: list[str], tmp_dir: Path) -> None
         for name in names:
             assert zf.read(name)[:5] == b"%PDF-"
 
+    # Start over popup on Split PDF -> "Split new file" resets tool to empty dropzone
+    page.locator("[data-result-start-over]").click()
+    expect(page.locator("[data-start-over-new-file]")).to_have_text("Split new file")
+    page.locator("[data-start-over-new-file]").click()
+    expect(page.locator("[data-tool-dropzone]")).to_be_visible()
+
     context.close()
 
 
@@ -245,6 +282,12 @@ def verify_reorder_pdf(browser: Browser, errors: list[str], tmp_dir: Path) -> No
     out_path = tmp_dir / dl.suggested_filename
     dl.save_as(str(out_path))
     assert out_path.read_bytes()[:5] == b"%PDF-"
+
+    # Start over popup -> "Go to home screen"
+    page.locator("[data-result-start-over]").click()
+    expect(page.locator("[data-start-over-new-file]")).to_have_text("Reorder new file")
+    page.locator("[data-start-over-home]").click()
+    page.wait_for_url(f"{BASE_URL}/")
 
     context.close()
 
@@ -356,6 +399,12 @@ def verify_images_to_pdf(browser: Browser, errors: list[str], tmp_dir: Path) -> 
     out_path = tmp_dir / dl.suggested_filename
     dl.save_as(str(out_path))
     assert out_path.read_bytes()[:5] == b"%PDF-"
+
+    # Start over popup on Images to PDF -> "Combine new files" & "Go to home screen"
+    page.locator("[data-result-start-over]").click()
+    expect(page.locator("[data-start-over-new-file]")).to_have_text("Combine new files")
+    page.locator("[data-start-over-home]").click()
+    page.wait_for_url(f"{BASE_URL}/")
 
     context.close()
 
