@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#FBFBF9" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#111318" media="(prefers-color-scheme: dark)" />
+    <title>Help &amp; Contact — FileBop</title>
+    <meta
+      name="description"
+      content="Troubleshooting tips, keyboard shortcuts, and how to report bugs or contact FileBop."
+    />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=3" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=3" />
+    <link rel="icon" href="/favicon.ico?v=3" sizes="32x32" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=3" />
+    <script src="/theme-init.js"></script>
+    <script type="module" src="/src/pages/info-page.ts"></script>
+  </head>
+  <body class="bg-ground text-ink antialiased">
+    <a
+      href="#main"
+      class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-[6px] focus:bg-brand focus:px-3 focus:py-2 focus:text-sm focus:font-semibold focus:text-brandInk focus:no-underline"
+    >
+      Skip to content
+    </a>
+
+    <header class="sticky top-0 z-20 h-14 border-b border-borderSubtle bg-ground">
+      <div class="mx-auto flex h-full max-w-[1120px] items-center justify-between gap-4 px-4 sm:px-6">
+        <a
+          href="/"
+          class="flex items-center gap-2.5 text-ink no-underline"
+          aria-label="FileBop home"
+        >
+          <img src="/favicon.svg?v=3" alt="" width="28" height="28" class="block shrink-0" />
+          <span
+            translate="no"
+            class="font-display text-[1.25rem] font-bold tracking-[-0.025em]"
+          >
+            FileBop
+          </span>
+        </a>
+
+        <nav aria-label="Primary" class="flex shrink-0 items-center gap-4 sm:gap-6">
+          <a
+            href="/#image-tools"
+            class="hidden whitespace-nowrap text-sm font-medium text-muted no-underline transition-colors hover:text-ink sm:inline"
+          >
+            Image tools
+          </a>
+          <a
+            href="/#pdf-tools"
+            class="hidden whitespace-nowrap text-sm font-medium text-muted no-underline transition-colors hover:text-ink sm:inline"
+          >
+            PDF tools
+          </a>
+          <a
+            href="/#markdown-tools"
+            class="hidden whitespace-nowrap text-sm font-medium text-muted no-underline transition-colors hover:text-ink sm:inline"
+          >
+            Markdown tools
+          </a>
+          <div class="shrink-0" data-theme-switch></div>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main" tabindex="-1" class="mx-auto max-w-[1120px] px-4 py-10 sm:px-6 sm:py-12">
+      <article class="max-w-[68ch] space-y-8">
+        <header class="border-b border-borderSubtle pb-6">
+          <h1 class="font-display text-[1.75rem] font-bold leading-[1.2] tracking-[-0.02em] text-balance text-ink">
+            Help and contact
+          </h1>
+          <p class="mt-3 text-base leading-[1.55] text-muted">
+            Quick fixes for common file issues, keyboard controls across FileBop tools, and where to report a bug.
+          </p>
+        </header>
+
+        <section class="space-y-4" aria-labelledby="common-questions">
+          <h2 id="common-questions" class="scroll-mt-20 font-display text-[1.375rem] font-semibold leading-[1.25] tracking-[-0.015em] text-ink">
+            Common questions
+          </h2>
+          <div class="space-y-4">
+            <div class="rounded-[10px] border border-borderSubtle bg-surface p-4">
+              <h3 class="font-display text-base font-semibold text-ink">
+                Why won’t my password-protected PDF open?
+              </h3>
+              <p class="mt-1.5 text-sm leading-[1.55] text-muted">
+                FileBop never attempts to bypass PDF passwords or encryption. Unlock or save an unprotected copy in your PDF viewer first, then drop the unlocked PDF into FileBop.
+              </p>
+            </div>
+
+            <div class="rounded-[10px] border border-borderSubtle bg-surface p-4">
+              <h3 class="font-display text-base font-semibold text-ink">
+                Why did I see a 16.7&nbsp;MP pixel limit warning on a photo?
+              </h3>
+              <p class="mt-1.5 text-sm leading-[1.55] text-muted">
+                Mobile Safari and some browsers enforce a Canvas pixel-area limit around 16.7&nbsp;million pixels and silently produce blank canvases above it. Resize oversized photos below that ceiling before cropping, converting, or compressing.
+              </p>
+            </div>
+
+            <div class="rounded-[10px] border border-borderSubtle bg-surface p-4">
+              <h3 class="font-display text-base font-semibold text-ink">
+                Why do multi-page exports download as a ZIP file?
+              </h3>
+              <p class="mt-1.5 text-sm leading-[1.55] text-muted">
+                Browsers often block pages that trigger several automatic downloads at once. When splitting every page or exporting multiple PDF pages as images, FileBop packages all outputs locally into one ZIP archive.
+              </p>
+            </div>
+
+            <div class="rounded-[10px] border border-borderSubtle bg-surface p-4">
+              <h3 class="font-display text-base font-semibold text-ink">
+                Why is a PNG output sometimes larger than my original JPEG?
+              </h3>
+              <p class="mt-1.5 text-sm leading-[1.55] text-muted">
+                PNG is a lossless format and does not use lossy compression. For smaller photographic file sizes, export as JPEG or WebP in Compress Image or Convert Image.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section class="space-y-4" aria-labelledby="keyboard-shortcuts">
+          <h2 id="keyboard-shortcuts" class="scroll-mt-20 font-display text-[1.375rem] font-semibold leading-[1.25] tracking-[-0.015em] text-ink">
+            Keyboard shortcuts
+          </h2>
+          <div class="overflow-x-auto rounded-[10px] border border-borderSubtle bg-surface">
+            <table class="w-full border-collapse text-left text-sm">
+              <thead class="border-b border-borderSubtle bg-recessed text-ink">
+                <tr>
+                  <th scope="col" class="px-4 py-3 font-semibold">Where</th>
+                  <th scope="col" class="px-4 py-3 font-semibold">Keys</th>
+                  <th scope="col" class="px-4 py-3 font-semibold">Action</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-borderSubtle text-ink">
+                <tr>
+                  <td class="px-4 py-3 font-medium">All pages</td>
+                  <td class="px-4 py-3">
+                    <kbd class="rounded-[6px] border border-borderStrong bg-recessed px-2 py-0.5 text-xs font-medium text-ink">Tab</kbd>
+                    /
+                    <kbd class="rounded-[6px] border border-borderStrong bg-recessed px-2 py-0.5 text-xs font-medium text-ink">Shift+Tab</kbd>
+                  </td>
+                  <td class="px-4 py-3 text-muted">Move across skip link, navigation, controls, and buttons.</td>
+                </tr>
+                <tr>
+                  <td class="px-4 py-3 font-medium">Image tools</td>
+                  <td class="px-4 py-3">
+                    <kbd class="rounded-[6px] border border-borderStrong bg-recessed px-2 py-0.5 text-xs font-medium text-ink">Ctrl/Cmd+Z</kbd>
+                    /
+                    <kbd class="rounded-[6px] border border-borderStrong bg-recessed px-2 py-0.5 text-xs font-medium text-ink">Shift+Z</kbd>
+                  </td>
+                  <td class="px-4 py-3 text-muted">Undo or redo session edits (when not typing in a field).</td>
+                </tr>
+                <tr>
+                  <td class="px-4 py-3 font-medium">Crop Image</td>
+                  <td class="px-4 py-3">
+                    <kbd class="rounded-[6px] border border-borderStrong bg-recessed px-2 py-0.5 text-xs font-medium text-ink">Arrow keys</kbd>
+                    /
+                    <kbd class="rounded-[6px] border border-borderStrong bg-recessed px-2 py-0.5 text-xs font-medium text-ink">Shift+Arrow</kbd>
+                  </td>
+                  <td class="px-4 py-3 text-muted">Move the focused crop area or resize a focused corner/edge handle.</td>
+                </tr>
+                <tr>
+                  <td class="px-4 py-3 font-medium">Merge PDF &amp; Images to PDF</td>
+                  <td class="px-4 py-3">
+                    <kbd class="rounded-[6px] border border-borderStrong bg-recessed px-2 py-0.5 text-xs font-medium text-ink">Alt+Up</kbd>
+                    /
+                    <kbd class="rounded-[6px] border border-borderStrong bg-recessed px-2 py-0.5 text-xs font-medium text-ink">Alt+Down</kbd>
+                  </td>
+                  <td class="px-4 py-3 text-muted">Reorder the focused file row up or down in the export list.</td>
+                </tr>
+                <tr>
+                  <td class="px-4 py-3 font-medium">Reorder &amp; Rotate</td>
+                  <td class="px-4 py-3">
+                    <kbd class="rounded-[6px] border border-borderStrong bg-recessed px-2 py-0.5 text-xs font-medium text-ink">Space</kbd>
+                    &amp;
+                    <kbd class="rounded-[6px] border border-borderStrong bg-recessed px-2 py-0.5 text-xs font-medium text-ink">Alt+Arrows</kbd>
+                  </td>
+                  <td class="px-4 py-3 text-muted">Select or deselect a focused page thumbnail, or move it left, right, up, or down.</td>
+                </tr>
+                <tr>
+                  <td class="px-4 py-3 font-medium">Dialogs</td>
+                  <td class="px-4 py-3">
+                    <kbd class="rounded-[6px] border border-borderStrong bg-recessed px-2 py-0.5 text-xs font-medium text-ink">Escape</kbd>
+                  </td>
+                  <td class="px-4 py-3 text-muted">Close an open confirmation or start-over dialog and return focus.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="space-y-3" aria-labelledby="contact">
+          <h2 id="contact" class="scroll-mt-20 font-display text-[1.375rem] font-semibold leading-[1.25] tracking-[-0.015em] text-ink">
+            Contact and bug reports
+          </h2>
+          <p class="text-base leading-[1.55] text-ink">
+            Found a bug, a broken PDF layout, or a browser compatibility issue? Open an issue on GitHub or reach out through the creator’s site:
+          </p>
+          <ul class="list-disc space-y-2 pl-5 text-base leading-[1.55] text-ink">
+            <li>
+              Bug reports and feature requests:
+              <a
+                href="https://github.com/omarbadrJr/file-bop/issues"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="font-medium text-brand underline underline-offset-2 hover:text-brandHover"
+              >
+                github.com/omarbadrJr/file-bop/issues
+              </a>
+            </li>
+            <li>
+              Creator portfolio and contact:
+              <a
+                href="https://omarbadr.tech"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="font-medium text-brand underline underline-offset-2 hover:text-brandHover"
+              >
+                omarbadr.tech
+              </a>
+            </li>
+          </ul>
+          <p class="text-sm leading-[1.55] text-muted">
+            When reporting an issue, please include your browser version and steps to reproduce, and avoid attaching private or sensitive personal documents to public GitHub issues.
+          </p>
+        </section>
+      </article>
+    </main>
+
+    <footer data-site-footer class="mt-16 border-t border-borderSubtle bg-ground">
+      <div class="mx-auto flex max-w-[1120px] flex-col gap-3 px-4 py-6 text-sm text-muted sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <p class="m-0">Files are processed in your browser and never uploaded.</p>
+        <nav aria-label="Footer" class="flex flex-wrap items-center gap-x-5 gap-y-1">
+          <a href="/privacy" class="inline-flex min-h-[40px] items-center rounded-[6px] text-sm font-medium text-muted no-underline transition-colors hover:text-ink">Privacy</a>
+          <a href="/supported-formats" class="inline-flex min-h-[40px] items-center rounded-[6px] text-sm font-medium text-muted no-underline transition-colors hover:text-ink">Supported formats</a>
+          <a href="/help" class="inline-flex min-h-[40px] items-center rounded-[6px] text-sm font-medium text-muted no-underline transition-colors hover:text-ink">Help</a>
+          <a href="/help#contact" class="inline-flex min-h-[40px] items-center rounded-[6px] text-sm font-medium text-muted no-underline transition-colors hover:text-ink">Contact</a>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>

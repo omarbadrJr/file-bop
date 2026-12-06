@@ -105,6 +105,10 @@ export function mountOperationAnimation(
   cancelBtn.hidden = true;
 
   const trackEl = document.createElement('div');
+  trackEl.setAttribute('role', 'progressbar');
+  trackEl.setAttribute('aria-label', 'Operation progress');
+  trackEl.setAttribute('aria-valuemin', '0');
+  trackEl.setAttribute('aria-valuemax', '100');
   trackEl.className = 'h-1 w-full overflow-hidden rounded-full bg-recessed';
 
   const barEl = document.createElement('div');
@@ -257,9 +261,11 @@ export function mountOperationAnimation(
       percentEl.textContent = `${pct}%`;
       percentEl.hidden = false;
       barEl.style.width = `${pct}%`;
+      trackEl.setAttribute('aria-valuenow', String(pct));
     } else {
       percentEl.hidden = true;
       barEl.style.width = isActive ? '38%' : state === 'success' ? '100%' : '0%';
+      trackEl.removeAttribute('aria-valuenow');
     }
 
     if (state === 'error' && error) {

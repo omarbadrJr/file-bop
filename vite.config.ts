@@ -11,6 +11,9 @@ const CLEAN_TOOL_ROUTES = [
   '/reorder-pdf',
   '/pdf-to-images',
   '/images-to-pdf',
+  '/privacy',
+  '/supported-formats',
+  '/help',
 ] as const;
 
 function rewriteCleanRoute(url: string | undefined): string | undefined {
@@ -53,6 +56,7 @@ export default defineConfig({
   plugins: [UnoCSS(), cleanToolRoutesPlugin()],
   build: {
     outDir: 'dist',
+    assetsInlineLimit: 0,
     rollupOptions: {
       input: {
         main: 'index.html',
@@ -65,6 +69,9 @@ export default defineConfig({
         reorderPdf: 'reorder-pdf.html',
         pdfToImages: 'pdf-to-images.html',
         imagesToPdf: 'images-to-pdf.html',
+        privacy: 'privacy.html',
+        supportedFormats: 'supported-formats.html',
+        help: 'help.html',
       },
     },
   },

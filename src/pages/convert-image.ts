@@ -21,6 +21,7 @@ import {
   mountOperationAnimation,
   type OperationAnimationHandle,
 } from '../components/operation-animation.ts';
+import { mountSiteFooter } from '../components/site-footer.ts';
 import { mountThemeSwitch } from '../components/theme-switch.ts';
 import {
   convertImage,
@@ -70,6 +71,7 @@ const themeSwitchEl = document.querySelector<HTMLElement>('[data-theme-switch]')
 if (themeSwitchEl) {
   mountThemeSwitch(themeSwitchEl);
 }
+mountSiteFooter();
 
 const appRoot = document.querySelector<HTMLElement>('[data-convert-app]');
 if (appRoot) {

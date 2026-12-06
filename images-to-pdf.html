@@ -65,7 +65,7 @@
       </div>
     </header>
 
-    <main id="main" class="mx-auto max-w-[1280px] px-4 py-8 sm:px-6 sm:py-10">
+    <main id="main" tabindex="-1" class="mx-auto max-w-[1280px] px-4 py-8 sm:px-6 sm:py-10">
       <div class="mb-6 max-w-[68ch]">
         <h1 class="font-display text-[1.75rem] font-bold leading-[1.2] tracking-[-0.02em] text-balance text-ink">
           Images to PDF
@@ -81,9 +81,15 @@
       <div data-images-to-pdf-app></div>
     </main>
 
-    <footer class="mt-16 border-t border-borderSubtle bg-ground">
-      <div class="mx-auto max-w-[1280px] px-4 py-6 text-sm text-muted sm:px-6">
-        Files are processed in your browser and never uploaded.
+    <footer data-site-footer class="mt-16 border-t border-borderSubtle bg-ground">
+      <div class="mx-auto flex max-w-[1280px] flex-col gap-3 px-4 py-6 text-sm text-muted sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <p class="m-0">Files are processed in your browser and never uploaded.</p>
+        <nav aria-label="Footer" class="flex flex-wrap items-center gap-x-5 gap-y-1">
+          <a href="/privacy" class="inline-flex min-h-[40px] items-center rounded-[6px] text-sm font-medium text-muted no-underline transition-colors hover:text-ink">Privacy</a>
+          <a href="/supported-formats" class="inline-flex min-h-[40px] items-center rounded-[6px] text-sm font-medium text-muted no-underline transition-colors hover:text-ink">Supported formats</a>
+          <a href="/help" class="inline-flex min-h-[40px] items-center rounded-[6px] text-sm font-medium text-muted no-underline transition-colors hover:text-ink">Help</a>
+          <a href="/help#contact" class="inline-flex min-h-[40px] items-center rounded-[6px] text-sm font-medium text-muted no-underline transition-colors hover:text-ink">Contact</a>
+        </nav>
       </div>
     </footer>
   </body>

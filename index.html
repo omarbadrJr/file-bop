@@ -115,7 +115,7 @@
       ></div>
     </header>
 
-    <main id="main" class="mx-auto max-w-[1120px] overflow-x-clip px-4 py-10 sm:px-6 sm:py-14">
+    <main id="main" tabindex="-1" class="mx-auto max-w-[1120px] overflow-x-clip px-4 py-10 sm:px-6 sm:py-14">
       <section
         data-anim="hero-section"
         class="hero-ambient relative mx-auto max-w-[980px] text-center"
@@ -520,9 +520,15 @@
       </section>
     </main>
 
-    <footer class="mt-20 border-t border-borderSubtle py-8">
-      <div class="mx-auto max-w-[1120px] px-4 text-sm text-muted sm:px-6">
-        Files are processed in your browser and never uploaded.
+    <footer data-site-footer data-footer-container="narrow" class="mt-20 border-t border-borderSubtle bg-ground">
+      <div class="mx-auto flex max-w-[1120px] flex-col gap-3 px-4 py-6 text-sm text-muted sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <p class="m-0">Files are processed in your browser and never uploaded.</p>
+        <nav aria-label="Footer" class="flex flex-wrap items-center gap-x-5 gap-y-1">
+          <a href="/privacy" class="inline-flex min-h-[40px] items-center rounded-[6px] text-sm font-medium text-muted no-underline transition-colors hover:text-ink">Privacy</a>
+          <a href="/supported-formats" class="inline-flex min-h-[40px] items-center rounded-[6px] text-sm font-medium text-muted no-underline transition-colors hover:text-ink">Supported formats</a>
+          <a href="/help" class="inline-flex min-h-[40px] items-center rounded-[6px] text-sm font-medium text-muted no-underline transition-colors hover:text-ink">Help</a>
+          <a href="/help#contact" class="inline-flex min-h-[40px] items-center rounded-[6px] text-sm font-medium text-muted no-underline transition-colors hover:text-ink">Contact</a>
+        </nav>
       </div>
     </footer>
   </body>
