@@ -1,7 +1,7 @@
 # FileBop — Agent Guidelines (`AGENTS.md`)
 
 > **RULE #1 — NEVER PUSH TO `main` (PRs ONLY INTO `dev`).**  
-> Never run `git push origin main`, never push directly to `dev`, never force-push, and never commit directly to `main`. All agent work happens on a feature branch off `dev` (`feat/...`, `fix/...`, `docs/...`), pushed to that branch, and opened as a Pull Request into `dev`. Production promotion to `main` (`filebop.omarbadr.tech`) is strictly manual.
+> Never run `git push origin main`, never push directly to `dev`, never force-push, and never commit directly to `main`. All agent work happens on a feature branch off `dev` (`feat/...`, `fix/...`, `docs/...`), pushed to that branch, and opened as a Pull Request into `dev`. Once a feature branch is merged into `dev`, mark all assigned/linked issues for that PR as closed (`Done`) and delete the merged branch (local and remote if not already deleted). Production promotion to `main` (`filebop.omarbadr.tech`) is strictly manual.
 
 > **RULE #2 — EVERY UI CHANGE STARTS AT `docs/UI.md`.**  
 > Before touching HTML, CSS, UnoCSS classes, `src/components/`, page entries, copy, icons, or motion, read `docs/UI.md` (and `docs/BRAND.md` for tokens). If what you need isn't in `docs/UI.md`, add it there first, then build it. Run the `docs/UI.md` checklist (§15) before calling any UI task done.
@@ -107,4 +107,4 @@ npm run preview    # Preview production dist/ locally
   - Every drag-and-drop control and page-reordering flow must have a full keyboard alternative, visible `:focus-visible` ring, and screen-reader status announcements.
   - Follow `docs/UI.md` for every layout, component, state, string, icon, and motion decision; it overrides any conflicting example elsewhere.
 - **CSP Hygiene:** Keep `public/_headers` strict (`default-src 'self'`, `font-src 'self'`, `connect-src 'self'`, `img-src 'self' blob: data:`, `worker-src 'self' blob:`). Only add `'wasm-unsafe-eval'` if/when an optional WASM codec (e.g., HEIC) is explicitly approved and enabled.
-- **Git Discipline:** Branch off `dev` (`feat/...`, `fix/...`, `docs/...`), push to the feature branch, and open a PR into `dev`. **NEVER push directly to `main` or `dev`.**
+- **Git Discipline:** Branch off `dev` (`feat/...`, `fix/...`, `docs/...`), push to the feature branch, and open a PR into `dev`. Once merged into `dev`, close all assigned/linked issues for that PR (`Done`) and delete the merged feature branch (local and remote if still present). **NEVER push directly to `main` or `dev`.**
