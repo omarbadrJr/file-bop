@@ -32,9 +32,9 @@ export const TOOLS: readonly ToolDefinition[] = [
     id: 'crop-image',
     name: 'Crop Image',
     category: 'image',
-    description: 'Trim to preset aspect ratios or custom dimensions.',
+    description: 'Trim to preset aspect ratios, rotate 90°, or flip your image.',
     formats: 'JPG, PNG, WebP',
-    href: null,
+    href: '/crop-image',
     icon: () => createCropIcon({ size: 24 }),
   },
   {
@@ -43,7 +43,7 @@ export const TOOLS: readonly ToolDefinition[] = [
     category: 'image',
     description: 'Scale by pixels or percentage while keeping aspect ratio.',
     formats: 'JPG, PNG, WebP',
-    href: null,
+    href: '/resize-image',
     icon: () => createResizeIcon({ size: 24 }),
   },
   {
@@ -52,7 +52,7 @@ export const TOOLS: readonly ToolDefinition[] = [
     category: 'image',
     description: 'Switch between JPEG, PNG, and WebP locally on your device.',
     formats: 'JPG, PNG, WebP',
-    href: null,
+    href: '/convert-image',
     icon: () => createConvertIcon({ size: 24 }),
   },
   {

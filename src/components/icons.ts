@@ -321,3 +321,85 @@ export function createVolumeOffIcon(options?: IconOptions): SVGSVGElement {
     options,
   );
 }
+
+export function createRotateLeftIcon(options?: IconOptions): SVGSVGElement {
+  return createSvg(
+    [
+      { tag: 'path', attrs: { d: 'M4.8 7A6 6 0 1 1 6.5 15.2' } },
+      { tag: 'path', attrs: { d: 'M4.8 3.6V7h3.4' } },
+    ],
+    options,
+  );
+}
+
+export function createRotateRightIcon(options?: IconOptions): SVGSVGElement {
+  return createSvg(
+    [
+      { tag: 'path', attrs: { d: 'M15.2 7A6 6 0 1 0 13.5 15.2' } },
+      { tag: 'path', attrs: { d: 'M15.2 3.6V7h-3.4' } },
+    ],
+    options,
+  );
+}
+
+export function createFlipHorizontalIcon(options?: IconOptions): SVGSVGElement {
+  return createSvg(
+    [
+      { tag: 'path', attrs: { d: 'M10 3v2M10 9v2M10 15v2' } },
+      { tag: 'path', attrs: { d: 'M7.5 5.5 3.5 10l4 4.5V5.5Z' } },
+      { tag: 'path', attrs: { d: 'M12.5 5.5 16.5 10l-4 4.5V5.5Z' } },
+    ],
+    options,
+  );
+}
+
+export function createFlipVerticalIcon(options?: IconOptions): SVGSVGElement {
+  return createSvg(
+    [
+      { tag: 'path', attrs: { d: 'M3 10h2M9 10h2M15 10h2' } },
+      { tag: 'path', attrs: { d: 'M5.5 7.5 10 3.5l4.5 4H5.5Z' } },
+      { tag: 'path', attrs: { d: 'M5.5 12.5 10 16.5l4.5-4H5.5Z' } },
+    ],
+    options,
+  );
+}
+
+export function createUndoIcon(options?: IconOptions): SVGSVGElement {
+  return createSvg(
+    [
+      { tag: 'path', attrs: { d: 'M4.5 8.5h8a4.25 4.25 0 1 1 0 8.5H9.5' } },
+      { tag: 'path', attrs: { d: 'M7.5 5.5 4.5 8.5l3 3' } },
+    ],
+    options,
+  );
+}
+
+export function createRedoIcon(options?: IconOptions): SVGSVGElement {
+  return createSvg(
+    [
+      { tag: 'path', attrs: { d: 'M15.5 8.5h-8a4.25 4.25 0 1 0 0 8.5h3' } },
+      { tag: 'path', attrs: { d: 'm12.5 5.5 3 3-3 3' } },
+    ],
+    options,
+  );
+}
+
+export function createLockIcon(options?: IconOptions): SVGSVGElement {
+  return createSvg(
+    [
+      { tag: 'rect', attrs: { x: '4.5', y: '9', width: '11', height: '8', rx: '2' } },
+      { tag: 'path', attrs: { d: 'M7 9V6.5a3 3 0 0 1 6 0V9' } },
+    ],
+    options,
+  );
+}
+
+export function createUnlockIcon(options?: IconOptions): SVGSVGElement {
+  return createSvg(
+    [
+      { tag: 'rect', attrs: { x: '4.5', y: '9', width: '11', height: '8', rx: '2' } },
+      { tag: 'path', attrs: { d: 'M7 9V6.5a3 3 0 0 1 5.6-1.5' } },
+    ],
+    options,
+  );
+}
