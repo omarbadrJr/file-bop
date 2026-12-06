@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#FBFBF9" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#111318" media="(prefers-color-scheme: dark)" />
+    <title>Supported Formats &amp; Limitations — FileBop</title>
+    <meta
+      name="description"
+      content="Honest reference of supported image, PDF, and upcoming Markdown formats, browser Canvas limits, and unsupported file types in FileBop."
+    />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=3" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=3" />
+    <link rel="icon" href="/favicon.ico?v=3" sizes="32x32" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=3" />
+    <script src="/theme-init.js"></script>
+    <script type="module" src="/src/pages/info-page.ts"></script>
+  </head>
+  <body class="bg-ground text-ink antialiased">
+    <a
+      href="#main"
+      class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-[6px] focus:bg-brand focus:px-3 focus:py-2 focus:text-sm focus:font-semibold focus:text-brandInk focus:no-underline"
+    >
+      Skip to content
+    </a>
+
+    <header class="sticky top-0 z-20 h-14 border-b border-borderSubtle bg-ground">
+      <div class="mx-auto flex h-full max-w-[1120px] items-center justify-between gap-4 px-4 sm:px-6">
+        <a
+          href="/"
+          class="flex items-center gap-2.5 text-ink no-underline"
+          aria-label="FileBop home"
+        >
+          <img src="/favicon.svg?v=3" alt="" width="28" height="28" class="block shrink-0" />
+          <span
+            translate="no"
+            class="font-display text-[1.25rem] font-bold tracking-[-0.025em]"
+          >
+            FileBop
+          </span>
+        </a>
+
+        <nav aria-label="Primary" class="flex shrink-0 items-center gap-4 sm:gap-6">
+          <a
+            href="/#image-tools"
+            class="hidden whitespace-nowrap text-sm font-medium text-muted no-underline transition-colors hover:text-ink sm:inline"
+          >
+            Image tools
+          </a>
+          <a
+            href="/#pdf-tools"
+            class="hidden whitespace-nowrap text-sm font-medium text-muted no-underline transition-colors hover:text-ink sm:inline"
+          >
+            PDF tools
+          </a>
+          <a
+            href="/#markdown-tools"
+            class="hidden whitespace-nowrap text-sm font-medium text-muted no-underline transition-colors hover:text-ink sm:inline"
+          >
+            Markdown tools
+          </a>
+          <div class="shrink-0" data-theme-switch></div>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main" tabindex="-1" class="mx-auto max-w-[1120px] px-4 py-10 sm:px-6 sm:py-12">
+      <article class="max-w-[68ch] space-y-8">
+        <header class="border-b border-borderSubtle pb-6">
+          <h1 class="font-display text-[1.75rem] font-bold leading-[1.2] tracking-[-0.02em] text-balance text-ink">
+            Supported formats and limitations
+          </h1>
+          <p class="mt-3 text-base leading-[1.55] text-muted">
+            Because FileBop runs locally inside your browser without server-side conversion, format support and file-size ceilings follow what your browser and device memory can decode safely.
+          </p>
+        </header>
+
+        <section class="space-y-4" aria-labelledby="image-formats">
+          <h2 id="image-formats" class="scroll-mt-20 font-display text-[1.375rem] font-semibold leading-[1.25] tracking-[-0.015em] text-ink">
+            Image formats
+          </h2>
+          <div class="overflow-x-auto rounded-[10px] border border-borderSubtle bg-surface">
+            <table class="w-full border-collapse text-left text-sm">
+              <thead class="border-b border-borderSubtle bg-recessed text-ink">
+                <tr>
+                  <th scope="col" class="px-4 py-3 font-semibold">Format</th>
+                  <th scope="col" class="px-4 py-3 font-semibold">Input</th>
+                  <th scope="col" class="px-4 py-3 font-semibold">Output</th>
+                  <th scope="col" class="px-4 py-3 font-semibold">Notes</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-borderSubtle text-ink">
+                <tr>
+                  <td class="px-4 py-3 font-medium">JPEG (.jpg, .jpeg)</td>
+                  <td class="px-4 py-3">Supported</td>
+                  <td class="px-4 py-3">Supported</td>
+                  <td class="px-4 py-3 text-muted">Supports quality slider; transparent areas composite onto a chosen background color (white by default).</td>
+                </tr>
+                <tr>
+                  <td class="px-4 py-3 font-medium">PNG (.png)</td>
+                  <td class="px-4 py-3">Supported</td>
+                  <td class="px-4 py-3">Supported</td>
+                  <td class="px-4 py-3 text-muted">Lossless export that preserves transparency; output may be larger than JPEG.</td>
+                </tr>
+                <tr>
+                  <td class="px-4 py-3 font-medium">WebP (.webp)</td>
+                  <td class="px-4 py-3">Supported</td>
+                  <td class="px-4 py-3">Supported</td>
+                  <td class="px-4 py-3 text-muted">Supports transparency and quality control; runtime MIME type is verified before download.</td>
+                </tr>
+                <tr>
+                  <td class="px-4 py-3 font-medium">HEIC / HEIF</td>
+                  <td class="px-4 py-3 text-muted">Not yet</td>
+                  <td class="px-4 py-3 text-muted">No</td>
+                  <td class="px-4 py-3 text-muted">Under evaluation for a later release; convert iPhone HEIC photos to JPG or PNG before opening.</td>
+                </tr>
+                <tr>
+                  <td class="px-4 py-3 font-medium">AVIF, animated GIF, SVG, TIFF</td>
+                  <td class="px-4 py-3 text-muted">No</td>
+                  <td class="px-4 py-3 text-muted">No</td>
+                  <td class="px-4 py-3 text-muted">Not promised in this release (Canvas flattens animated GIF frames and SVG is a separate rendering scope).</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="space-y-4" aria-labelledby="pdf-operations">
+          <h2 id="pdf-operations" class="scroll-mt-20 font-display text-[1.375rem] font-semibold leading-[1.25] tracking-[-0.015em] text-ink">
+            PDF operations
+          </h2>
+          <div class="overflow-x-auto rounded-[10px] border border-borderSubtle bg-surface">
+            <table class="w-full border-collapse text-left text-sm">
+              <thead class="border-b border-borderSubtle bg-recessed text-ink">
+                <tr>
+                  <th scope="col" class="px-4 py-3 font-semibold">Tool</th>
+                  <th scope="col" class="px-4 py-3 font-semibold">Input</th>
+                  <th scope="col" class="px-4 py-3 font-semibold">Output</th>
+                  <th scope="col" class="px-4 py-3 font-semibold">Notes</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-borderSubtle text-ink">
+                <tr>
+                  <td class="px-4 py-3 font-medium">Merge PDF</td>
+                  <td class="px-4 py-3">2+ PDFs</td>
+                  <td class="px-4 py-3">1 PDF</td>
+                  <td class="px-4 py-3 text-muted">Reorder files via drag-and-drop, buttons, or keyboard before combining.</td>
+                </tr>
+                <tr>
+                  <td class="px-4 py-3 font-medium">Split PDF</td>
+                  <td class="px-4 py-3">1 PDF</td>
+                  <td class="px-4 py-3">PDF or ZIP</td>
+                  <td class="px-4 py-3 text-muted">Extract page ranges into one PDF or export individual pages bundled in a ZIP archive.</td>
+                </tr>
+                <tr>
+                  <td class="px-4 py-3 font-medium">Reorder &amp; Rotate</td>
+                  <td class="px-4 py-3">1 PDF</td>
+                  <td class="px-4 py-3">1 PDF</td>
+                  <td class="px-4 py-3 text-muted">Move, rotate in 90° steps, or delete pages with confirmation and Undo/Redo.</td>
+                </tr>
+                <tr>
+                  <td class="px-4 py-3 font-medium">PDF to Images</td>
+                  <td class="px-4 py-3">1 PDF</td>
+                  <td class="px-4 py-3">PNG/JPG or ZIP</td>
+                  <td class="px-4 py-3 text-muted">Uses self-hosted PDF.js CMaps and standard fonts for academic, math, and non-Latin PDFs.</td>
+                </tr>
+                <tr>
+                  <td class="px-4 py-3 font-medium">Images to PDF</td>
+                  <td class="px-4 py-3">JPG, PNG, WebP</td>
+                  <td class="px-4 py-3">1 PDF</td>
+                  <td class="px-4 py-3 text-muted">Combines ordered images into a single document with EXIF orientation applied.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <ul class="list-disc space-y-2 pl-5 text-base leading-[1.55] text-ink">
+            <li>
+              <strong>Password-protected PDFs:</strong> FileBop never attempts password bypass. Remove the password in your PDF viewer before opening the file here.
+            </li>
+            <li>
+              <strong>PDF file size:</strong> Structural rewriting with pdf-lib is not a general PDF compressor and does not promise smaller output PDFs.
+            </li>
+            <li>
+              <strong>Complex document features:</strong> Interactive form fields, signatures, bookmarks, and embedded attachments may not survive every merge, split, or page rewrite.
+            </li>
+          </ul>
+        </section>
+
+        <section class="space-y-3" aria-labelledby="markdown-tools-status">
+          <h2 id="markdown-tools-status" class="scroll-mt-20 font-display text-[1.375rem] font-semibold leading-[1.25] tracking-[-0.015em] text-ink">
+            Markdown and HTML tools
+          </h2>
+          <p class="text-base leading-[1.55] text-ink">
+            Markdown to PDF, Markdown to HTML, Markdown Editor, and HTML to Markdown are listed on the homepage as <strong>Coming soon</strong> and are not active yet.
+          </p>
+        </section>
+
+        <section class="space-y-3" aria-labelledby="device-limits">
+          <h2 id="device-limits" class="scroll-mt-20 font-display text-[1.375rem] font-semibold leading-[1.25] tracking-[-0.015em] text-ink">
+            Browser and device limits
+          </h2>
+          <ul class="list-disc space-y-2 pl-5 text-base leading-[1.55] text-ink">
+            <li>
+              <strong>Canvas pixel-area ceiling (~16.7&nbsp;MP):</strong> Mobile Safari and constrained browsers can produce blank outputs if a canvas exceeds roughly 16.7&nbsp;million pixels. FileBop checks output dimensions first and asks you to resize below the safe ceiling.
+            </li>
+            <li>
+              <strong>EXIF orientation and stripping:</strong> Portrait phone photos decode upright using EXIF orientation, and Canvas export strips embedded EXIF tags by default.
+            </li>
+            <li>
+              <strong>Large multi-page PDFs:</strong> Very large or scan-heavy PDFs are held in browser memory during editing and may run slowly or hit tab memory limits on low-RAM phones.
+            </li>
+            <li>
+              <strong>Office and iWork documents:</strong> Word (.docx), Excel (.xlsx), PowerPoint (.pptx), and Pages/Numbers/Keynote files are out of scope.
+            </li>
+          </ul>
+        </section>
+
+        <section class="space-y-3" aria-labelledby="tested-browsers">
+          <h2 id="tested-browsers" class="scroll-mt-20 font-display text-[1.375rem] font-semibold leading-[1.25] tracking-[-0.015em] text-ink">
+            Supported browsers
+          </h2>
+          <p class="text-base leading-[1.55] text-ink">
+            FileBop targets current stable desktop versions of Chrome, Edge, Firefox, and Safari, plus mobile Safari on iOS and Chrome on Android. When WebGL is unavailable or reduced motion is enabled in your operating system settings, FileBop skips the optional 3D stage and uses clean 2D progress feedback automatically.
+          </p>
+        </section>
+      </article>
+    </main>
+
+    <footer data-site-footer class="mt-16 border-t border-borderSubtle bg-ground">
+      <div class="mx-auto flex max-w-[1120px] flex-col gap-3 px-4 py-6 text-sm text-muted sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <p class="m-0">Files are processed in your browser and never uploaded.</p>
+        <nav aria-label="Footer" class="flex flex-wrap items-center gap-x-5 gap-y-1">
+          <a href="/privacy" class="inline-flex min-h-[40px] items-center rounded-[6px] text-sm font-medium text-muted no-underline transition-colors hover:text-ink">Privacy</a>
+          <a href="/supported-formats" class="inline-flex min-h-[40px] items-center rounded-[6px] text-sm font-medium text-muted no-underline transition-colors hover:text-ink">Supported formats</a>
+          <a href="/help" class="inline-flex min-h-[40px] items-center rounded-[6px] text-sm font-medium text-muted no-underline transition-colors hover:text-ink">Help</a>
+          <a href="/help#contact" class="inline-flex min-h-[40px] items-center rounded-[6px] text-sm font-medium text-muted no-underline transition-colors hover:text-ink">Contact</a>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>

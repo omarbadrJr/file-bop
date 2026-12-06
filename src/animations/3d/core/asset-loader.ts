@@ -4,6 +4,18 @@ import { MODEL_PATHS, type ModelId } from '../types.ts';
 import { disposeObject3D } from '../utils/model-utils.ts';
 
 const loader = new GLTFLoader();
+loader.register((parser) => {
+  // TextureLoader decodes embedded GLB blob: textures via <img> (img-src 'self' blob: data:)
+  // instead of ImageBitmapLoader's fetch(blob:) which violates strict connect-src 'self'.
+  const textureLoader = new THREE.TextureLoader(parser.options.manager);
+  textureLoader.setPriority(parser.options.priority);
+  textureLoader.setCache(parser.options.cache);
+  textureLoader.setCrossOrigin(parser.options.crossOrigin);
+  textureLoader.setWithCredentials(parser.options.withCredentials);
+  textureLoader.setRequestHeader(parser.options.requestHeader);
+  parser.textureLoader = textureLoader;
+  return { name: 'FILEBOP_CSP_SAFE_TEXTURE_LOADER' };
+});
 const modelCache = new Map<ModelId, Promise<THREE.Group>>();
 
 function cloneWithIsolatedMaterials(template: THREE.Group): THREE.Group {

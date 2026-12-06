@@ -21,6 +21,7 @@ import {
   createPdfResultCard,
   type PdfDropzoneHandle,
 } from '../components/pdf-workbench.ts';
+import { mountSiteFooter } from '../components/site-footer.ts';
 import { mountThemeSwitch } from '../components/theme-switch.ts';
 import {
   ALLOWED_IMAGE_EXTS,
@@ -67,6 +68,7 @@ const themeSwitchEl = document.querySelector<HTMLElement>('[data-theme-switch]')
 if (themeSwitchEl) {
   mountThemeSwitch(themeSwitchEl);
 }
+mountSiteFooter();
 
 const appRoot = document.querySelector<HTMLElement>('[data-images-to-pdf-app]');
 if (appRoot) {

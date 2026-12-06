@@ -20,6 +20,7 @@ import {
   createPdfResultCard,
   type PdfDropzoneHandle,
 } from '../components/pdf-workbench.ts';
+import { mountSiteFooter } from '../components/site-footer.ts';
 import { mountThemeSwitch } from '../components/theme-switch.ts';
 import { getFormatDisplayLabel } from '../operations/image/image-math.ts';
 import { inspectPdfMetadata } from '../operations/pdf/pdf-lib-client.ts';
@@ -63,6 +64,7 @@ const themeSwitchEl = document.querySelector<HTMLElement>('[data-theme-switch]')
 if (themeSwitchEl) {
   mountThemeSwitch(themeSwitchEl);
 }
+mountSiteFooter();
 
 const appRoot = document.querySelector<HTMLElement>('[data-pdf-to-images-app]');
 if (appRoot) {

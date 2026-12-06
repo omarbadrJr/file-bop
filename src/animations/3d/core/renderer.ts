@@ -37,10 +37,23 @@ export class SharedRendererManager {
   acquire(container: HTMLElement): THREE.WebGLRenderer | null {
     if (!this.renderer) {
       try {
-        const renderer = new THREE.WebGLRenderer({
+        const probeCanvas = document.createElement('canvas');
+        const contextOptions: WebGLContextAttributes = {
           antialias: true,
           alpha: true,
           powerPreference: 'high-performance',
+        };
+        const gl =
+          probeCanvas.getContext('webgl2', contextOptions) ??
+          probeCanvas.getContext('webgl', contextOptions);
+        if (!gl) {
+          this.renderer = null;
+          return null;
+        }
+
+        const renderer = new THREE.WebGLRenderer({
+          canvas: probeCanvas,
+          ...contextOptions,
         });
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
         renderer.toneMappingExposure = 1.05;

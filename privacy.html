@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#FBFBF9" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#111318" media="(prefers-color-scheme: dark)" />
+    <title>Privacy Policy — FileBop</title>
+    <meta
+      name="description"
+      content="How FileBop processes images and PDFs locally in your browser with zero file uploads, zero accounts, and zero third-party tracking."
+    />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=3" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=3" />
+    <link rel="icon" href="/favicon.ico?v=3" sizes="32x32" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=3" />
+    <script src="/theme-init.js"></script>
+    <script type="module" src="/src/pages/info-page.ts"></script>
+  </head>
+  <body class="bg-ground text-ink antialiased">
+    <a
+      href="#main"
+      class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-[6px] focus:bg-brand focus:px-3 focus:py-2 focus:text-sm focus:font-semibold focus:text-brandInk focus:no-underline"
+    >
+      Skip to content
+    </a>
+
+    <header class="sticky top-0 z-20 h-14 border-b border-borderSubtle bg-ground">
+      <div class="mx-auto flex h-full max-w-[1120px] items-center justify-between gap-4 px-4 sm:px-6">
+        <a
+          href="/"
+          class="flex items-center gap-2.5 text-ink no-underline"
+          aria-label="FileBop home"
+        >
+          <img src="/favicon.svg?v=3" alt="" width="28" height="28" class="block shrink-0" />
+          <span
+            translate="no"
+            class="font-display text-[1.25rem] font-bold tracking-[-0.025em]"
+          >
+            FileBop
+          </span>
+        </a>
+
+        <nav aria-label="Primary" class="flex shrink-0 items-center gap-4 sm:gap-6">
+          <a
+            href="/#image-tools"
+            class="hidden whitespace-nowrap text-sm font-medium text-muted no-underline transition-colors hover:text-ink sm:inline"
+          >
+            Image tools
+          </a>
+          <a
+            href="/#pdf-tools"
+            class="hidden whitespace-nowrap text-sm font-medium text-muted no-underline transition-colors hover:text-ink sm:inline"
+          >
+            PDF tools
+          </a>
+          <a
+            href="/#markdown-tools"
+            class="hidden whitespace-nowrap text-sm font-medium text-muted no-underline transition-colors hover:text-ink sm:inline"
+          >
+            Markdown tools
+          </a>
+          <div class="shrink-0" data-theme-switch></div>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main" tabindex="-1" class="mx-auto max-w-[1120px] px-4 py-10 sm:px-6 sm:py-12">
+      <article class="max-w-[68ch] space-y-8">
+        <header class="border-b border-borderSubtle pb-6">
+          <h1 class="font-display text-[1.75rem] font-bold leading-[1.2] tracking-[-0.02em] text-balance text-ink">
+            Privacy policy
+          </h1>
+          <p class="mt-3 text-base leading-[1.55] text-muted">
+            FileBop processes your files directly inside your browser. No files are uploaded to an application server, no account is required, and no analytics or ad scripts are loaded.
+          </p>
+        </header>
+
+        <section class="space-y-3" aria-labelledby="how-files-processed">
+          <h2 id="how-files-processed" class="scroll-mt-20 font-display text-[1.375rem] font-semibold leading-[1.25] tracking-[-0.015em] text-ink">
+            How your files are processed
+          </h2>
+          <p class="text-base leading-[1.55] text-ink">
+            When you pick or drop an image or PDF on FileBop, your browser reads the file bytes locally using the Web File API. Image operations run on the HTML5 Canvas API, and PDF operations run locally using pdf-lib, PDF.js, and fflate.
+          </p>
+          <p class="text-base leading-[1.55] text-ink">
+            File contents, filenames, dimensions, and page metadata stay in your browser tab memory and are never transmitted to any FileBop server.
+          </p>
+        </section>
+
+        <section class="space-y-3" aria-labelledby="no-retention">
+          <h2 id="no-retention" class="scroll-mt-20 font-display text-[1.375rem] font-semibold leading-[1.25] tracking-[-0.015em] text-ink">
+            No uploads, accounts, or file retention
+          </h2>
+          <p class="text-base leading-[1.55] text-ink">
+            FileBop has no user accounts, login system, cloud storage, or server-side conversion history. Temporary object URLs and canvases are cleared when you close a task, replace a file, or leave the page.
+          </p>
+          <p class="text-base leading-[1.55] text-ink">
+            When you drop a file on the homepage or switch from one tool result to another via “Use in another tool”, FileBop temporarily holds that file inside a single-slot IndexedDB entry in your own browser so the next page can open it automatically. That slot is deleted immediately once read or after 60&nbsp;seconds.
+          </p>
+        </section>
+
+        <section class="space-y-3" aria-labelledby="network-requests">
+          <h2 id="network-requests" class="scroll-mt-20 font-display text-[1.375rem] font-semibold leading-[1.25] tracking-[-0.015em] text-ink">
+            Network requests FileBop makes
+          </h2>
+          <p class="text-base leading-[1.55] text-ink">
+            FileBop is a static website hosted on Cloudflare Pages. Your browser downloads the application’s own HTML, CSS, JavaScript, self-hosted font files, and lazy-loaded PDF/3D assets from the same origin when a tool needs them.
+          </p>
+          <p class="text-base leading-[1.55] text-ink">
+            FileBop enforces a strict Content Security Policy that restricts connections, scripts, fonts, and workers to self-hosted origins, with zero third-party analytics, telemetry beacons, advertising trackers, or external font CDNs.
+          </p>
+        </section>
+
+        <section class="space-y-3" aria-labelledby="local-storage">
+          <h2 id="local-storage" class="scroll-mt-20 font-display text-[1.375rem] font-semibold leading-[1.25] tracking-[-0.015em] text-ink">
+            Local browser storage
+          </h2>
+          <p class="text-base leading-[1.55] text-ink">
+            FileBop stores your selected color theme (System, Light, or Dark) in browser local storage under the key filebop-theme so the page avoids flashing before paint. No cookies or cross-site identifiers are set.
+          </p>
+        </section>
+
+        <section class="space-y-3" aria-labelledby="metadata-exif">
+          <h2 id="metadata-exif" class="scroll-mt-20 font-display text-[1.375rem] font-semibold leading-[1.25] tracking-[-0.015em] text-ink">
+            Metadata and EXIF handling
+          </h2>
+          <p class="text-base leading-[1.55] text-ink">
+            Image tools re-encode images through the browser Canvas API, which strips EXIF metadata (such as camera details and location tags) by default while applying EXIF orientation so portrait photos export upright. PDF metadata preservation varies by source document structure.
+          </p>
+        </section>
+
+        <section class="space-y-3" aria-labelledby="verify-yourself">
+          <h2 id="verify-yourself" class="scroll-mt-20 font-display text-[1.375rem] font-semibold leading-[1.25] tracking-[-0.015em] text-ink">
+            Verify it yourself
+          </h2>
+          <p class="text-base leading-[1.55] text-ink">
+            You can inspect FileBop’s network behavior directly by opening your browser’s Developer Tools Network tab before dropping files and confirming that no upload requests occur during editing or download.
+          </p>
+        </section>
+
+        <section class="space-y-3" aria-labelledby="open-source-notices">
+          <h2 id="open-source-notices" class="scroll-mt-20 font-display text-[1.375rem] font-semibold leading-[1.25] tracking-[-0.015em] text-ink">
+            Third-party open-source software
+          </h2>
+          <p class="text-base leading-[1.55] text-ink">
+            FileBop bundles self-hosted fonts and open-source libraries under permissive licenses (including MIT, Apache-2.0, SIL OFL-1.1, and Creative Commons attributions for 3D models). Full package and asset notices are maintained in the repository’s THIRD_PARTY_NOTICES.md file.
+          </p>
+        </section>
+      </article>
+    </main>
+
+    <footer data-site-footer class="mt-16 border-t border-borderSubtle bg-ground">
+      <div class="mx-auto flex max-w-[1120px] flex-col gap-3 px-4 py-6 text-sm text-muted sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <p class="m-0">Files are processed in your browser and never uploaded.</p>
+        <nav aria-label="Footer" class="flex flex-wrap items-center gap-x-5 gap-y-1">
+          <a href="/privacy" class="inline-flex min-h-[40px] items-center rounded-[6px] text-sm font-medium text-muted no-underline transition-colors hover:text-ink">Privacy</a>
+          <a href="/supported-formats" class="inline-flex min-h-[40px] items-center rounded-[6px] text-sm font-medium text-muted no-underline transition-colors hover:text-ink">Supported formats</a>
+          <a href="/help" class="inline-flex min-h-[40px] items-center rounded-[6px] text-sm font-medium text-muted no-underline transition-colors hover:text-ink">Help</a>
+          <a href="/help#contact" class="inline-flex min-h-[40px] items-center rounded-[6px] text-sm font-medium text-muted no-underline transition-colors hover:text-ink">Contact</a>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>

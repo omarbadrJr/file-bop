@@ -16,6 +16,7 @@ import {
   createFileMarkdownIcon,
   createFilePdfIcon,
 } from './components/icons.ts';
+import { mountSiteFooter } from './components/site-footer.ts';
 import { mountThemeSwitch } from './components/theme-switch.ts';
 import { TOOLS, renderToolRow, type ToolCategory } from './components/tools.ts';
 
@@ -32,6 +33,7 @@ const themeSwitchEl = document.querySelector<HTMLElement>('[data-theme-switch]')
 if (themeSwitchEl) {
   mountThemeSwitch(themeSwitchEl);
 }
+mountSiteFooter();
 
 const dropzoneEl = document.querySelector<HTMLElement>('[data-homepage-dropzone]');
 const cleanupDropzone = dropzoneEl ? mountHomepageDropzone(dropzoneEl) : () => {};
