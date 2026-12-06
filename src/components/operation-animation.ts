@@ -197,7 +197,12 @@ export function mountOperationAnimation(
       }
 
       if (modelId) {
-        const handle = await mod.mountModelPreview(stageEl, modelId, resolveStageTheme());
+        const handle = await mod.mountModelPreview(
+          stageEl,
+          modelId,
+          resolveStageTheme(),
+          fallbackTo2D
+        );
         if (disposed || stageDisabled) {
           handle.dispose();
           stageEl.hidden = true;

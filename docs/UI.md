@@ -98,7 +98,7 @@ Rules:
 ### 6.2 Homepage (`/`)
 Sections, in this order and nothing else:
 1. **Hero Stage.** `mx-auto max-w-[960px] text-center`. Oversized 3-line kinetic display `h1` with a drawable accent underline swoosh and concise subcopy (`max-w-[54ch] mx-auto`) from §10, directly above the **Giant Focal Dropzone** (`max-w-[780px] mx-auto`, `min-h-[240px] sm:min-h-[300px]`, `rounded-[18px]`) flanked by the Mint and Marigold tilted back sheets (which fan outward as you scroll), with a magnetic Cobalt Ink `"Choose a file"` CTA visual, three category format chips (`JPG, PNG, WebP` / `PDF` / `MD, HTML`), and the privacy line below. Subtle SVG drafting arcs connect 4 floating studio file cards (`JPG`, `CROP`, `PDF`, `MD`) in the outer corners across all screen sizes (compact on mobile/tablet, full-size on desktop).
-2. **After a drop.** The dropzone's content is replaced by a panel showing the file name (truncated), size, and kind, then the matching tools as tool rows (§7.3), and a secondary button "Choose a different file". How the file reaches the tool page is still open: see §13.
+2. **After a drop.** The dropzone's content is replaced by a panel showing the file name (truncated), size, and kind, then the matching tools as tool rows (§7.3), and a secondary button "Choose a different file". Selected files reach the tool page via the ephemeral IndexedDB + `sessionStorage` handoff in `src/utils/file-handoff.ts` (§13 item 4).
 3. **Pinned Scroll-Driven Workflow Stage (`#how-it-works`).** Between the hero and the directory: on desktop (`lg:h-[210vh]` outer container with a sticky `lg:top-14 lg:h-[calc(100dvh-3.5rem)]` stage; un-pinned cleanly on mobile and under `prefers-reduced-motion`), an oversized kinetic background watermark glides horizontally while Anime.js v5 `onScroll` scrubs `svg.createDrawable`, `svg.createMotionPath`, a rotating engine ring, and a drawable export checkmark across the 3 narrative lines (*Drop any file locally → Process right in memory → Save straight to disk*).
 4. **Kinetic Scroll Ribbon.** A full-bleed tilted Cobalt Ink band bridging the storytelling stage into the directory with scroll-scrubbed horizontal typography.
 5. **Tool directory.** `mx-auto max-w-[1120px]`. Opens with an interactive **category filter bar** (`All tools`, `Images`, `PDF`, `Markdown`) so users can browse all sections or focus on one category. Each category section (`Image tools`, `PDF tools`, `Markdown tools`) has a bold color-anchored header (short `24px × 6px` rounded category bar + `h2` + plain count such as `4 tools`), followed by clean 2-column tool rows (`sm:grid-cols-2`) with subtle 3D tilt-up entrances.
@@ -113,10 +113,12 @@ The page has three states:
 | State | Desktop (≥1024px) | Mobile |
 |---|---|---|
 | Empty | Large dropzone in a `max-w-[720px]` column, formats and limits under it | Same, full width |
-| Working | Two columns. Left: preview on a `bg-recessed` mat (flex-1, min-height 60vh). Right: a 320px settings panel (`bg-surface`, left border) with the primary action pinned to its bottom | Preview on top, settings below in normal flow, primary action in a sticky bottom bar that respects `env(safe-area-inset-bottom)` |
+| Working | Two columns. Left: preview on a `bg-recessed` mat (flex-1, min-height 60vh). Right: a 320px settings panel (`bg-surface`, left border) with the primary action pinned to its bottom | Preview on top, settings below in normal flow, primary action in a sticky bottom bar (`pb-[calc(0.75rem+env(safe-area-inset-bottom))]`) |
 | Done | The result card (§7.7) replaces the settings panel; the preview shows the output | Result card below the preview |
 
 - The original file stays available until the user downloads or clicks `Start over`.
+- **Session Undo / Redo / Revert:** Image workbenches provide a compact `Undo`, `Redo`, and `Revert` toolbar in the preview mat header, paired with `Ctrl/Cmd+Z` and `Ctrl/Cmd+Shift+Z` shortcuts (ignored while focus is inside `<input>`, `<textarea>`, or `<select>`) and polite `aria-live="polite"` status announcements.
+- **Interactive Crop canvas (`/crop-image`):** Inside the recessed preview mat, the Crop canvas renders the EXIF-oriented, transformed image with an outside scrim, rule-of-thirds guides, and a keyboard-accessible crop overlay: pointer drag on the crop frame to move, 8 focusable resize handle buttons (`nw`, `n`, `ne`, `e`, `se`, `s`, `sw`, `w`) supporting pointer drag and arrow-key nudging (`Shift+Arrow` for larger steps), plus live-region dimension announcements on commit.
 - Multi-file tools (Merge PDF, Images to PDF) show the file list (§7.4) in the working state, and it can be reordered with the keyboard.
 - Errors appear inline at the top of the panel (§7.8) and keep the user's file and settings.
 
@@ -181,8 +183,9 @@ Build each component once in `src/components/` and reuse it. Never restyle a com
 ### 7.5 Settings controls
 - **Segmented control** (output format JPEG / PNG / WebP; rotate 90° / 180° / 270°): a radio group (`<fieldset>` with a `<legend>`, visually hidden radios, styled labels) on a `bg-recessed` track. The selected option is raised in `bg-surface text-ink`; the others are `text-muted`.
 - **Slider with number field** (quality, percentage): a native `<input type="range">` paired with `<input type="number" inputmode="numeric">` under the same label, kept in sync. Show the unit.
-- **Ratio chips** (crop: Free, 1:1, 4:3, 16:9, 3:2): a radio group styled as `rounded-full` chips.
-- **Dimension inputs** (resize): width × height number fields with a `Keep aspect ratio` lock toggle (a button with `aria-pressed`).
+- **Ratio chips** (crop: `Free`, `1:1`, `4:3`, `16:9`, `3:2`): a radio group styled as `rounded-full` chips, paired with synced `X`, `Y`, `Width`, and `Height` pixel inputs.
+- **Rotate & Flip controls** (crop): compact toolbar buttons (`Rotate left`, `Rotate right`, `Flip horizontal`, `Flip vertical`) applying 90° steps and axis mirrors while keeping crop coordinates synchronized.
+- **Resize mode & dimensions** (resize): a `Resize by` segmented control (`Pixels` / `Percentage`). Pixels mode provides `Width` × `Height` number fields with a `Keep aspect ratio` lock toggle (`aria-pressed`). Percentage mode pairs a range slider and numeric `%` input with quick chips (`25%`, `50%`, `75%`, `150%`).
 - **Background color** (JPEG export): a native `<input type="color">` plus a hex text field, defaulting to `#FFFFFF`. Show it only when the output is JPEG and the source has transparency.
 - Every control has a visible `<label>`. Helper text goes under it in `text-muted text-sm`, linked with `aria-describedby`.
 
@@ -195,7 +198,7 @@ Build each component once in `src/components/` and reuse it. Never restyle a com
 - Title: the action in past tense ("Compressed", "Merged 4 PDFs").
 - Readout (mono, tabular): `4.2 MB → 1.3 MB`, plus `−68%` in `text-success` when the file got smaller. When it got larger or stayed the same, show that plainly in `text-muted` with "The output is larger than the original. Try a lower quality." Never hide it.
 - Actions: primary `Download JPG` or `Download ZIP`; secondary `Edit again`; ghost `Start over`.
-- Later, once other tools exist: "Use in another tool" links.
+- **Use in another tool:** Active across all four image tools (`/crop-image`, `/resize-image`, `/convert-image`, `/compress-image`); clicking another image tool stages the output `Blob` as a `File` via `stageFileForToolHandoff()` and navigates straight into that tool's working state.
 
 ### 7.8 Inline alert
 - A box with `rounded-[10px] p-3 text-sm`, the status background and status text color, a glyph, and the message.
@@ -240,6 +243,10 @@ Build each component once in `src/components/` and reuse it. Never restyle a com
   - HTML to Markdown: angle brackets (`<>`) converting into a `#` heading sheet.
   - Dropzone: an outline of the logo's two-sheet stack.
   - Volume on / Volume off: minimal speaker outline with sound arcs or mute cross (20×20 stroke-only, used for the muted-by-default sound toggle).
+  - Rotate left / Rotate right: curved 90° arrow arcs (counter-clockwise / clockwise).
+  - Flip horizontal / Flip vertical: mirrored sheet halves across a dashed center axis.
+  - Undo / Redo: curved history step-back / step-forward arrows.
+  - Lock / Unlock: minimal padlock outline (closed / open shackle) for `Keep aspect ratio`.
 
 ---
 
@@ -271,7 +278,12 @@ Approved strings. Use them exactly, and add new ones here before using them:
 | Homepage dropzone title | Drop an image, PDF, or Markdown |
 | Dropzone secondary | or choose a file |
 | Tool not built yet | Coming soon |
-| Loading labels | Merging… / Compressing… / Converting… / Rendering pages… / Processing… |
+| Loading labels | Merging… / Compressing… / Cropping… / Resizing… / Converting… / Rendering pages… / Processing… |
+| Result titles | Compressed / Cropped / Resized / Converted to {format} |
+| Upscaling warning | Upscaling makes the image larger than the original and may soften detail. |
+| PNG lossless note | PNG export is lossless; file size may increase compared to JPEG. |
+| JPEG transparency note | JPEG doesn't support transparency. Transparent areas will use this background color. |
+| Cross-tool heading | Use in another tool |
 | Encrypted PDF | This PDF is password-protected, and FileBop can't open protected files. Remove the password in your PDF app, then try again. |
 | Unreadable file | This file couldn't be read. It may be damaged or not really a {format} file. Try exporting it again. |
 | Image too large | This image is {w} × {h} (about {mp} MP), which is more than your browser can process safely. Resize it below {limit} MP, then try again. |

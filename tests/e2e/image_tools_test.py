@@ -1,0 +1,389 @@
+from __future__ import annotations
+
+import os
+from pathlib import Path
+from urllib.parse import urlparse
+
+from playwright.sync_api import Browser, ConsoleMessage, Page, Request, expect, sync_playwright
+
+BASE_URL = os.environ.get("FILEBOP_BASE_URL", "http://127.0.0.1:4173")
+FIXTURES = Path(__file__).resolve().parent.parent / "fixtures"
+
+LANDSCAPE_PNG = FIXTURES / "sample-landscape.png"
+TRANSPARENT_PNG = FIXTURES / "sample-transparent.png"
+EXIF6_JPG = FIXTURES / "sample-portrait-exif6.jpg"
+CORRUPT_JPG = FIXTURES / "corrupt-image.jpg"
+
+
+def attach_guards(page: Page, errors: list[str]) -> None:
+    def on_pageerror(exc: Exception) -> None:
+        errors.append(f"pageerror on {page.url}: {exc}")
+
+    def on_console(msg: ConsoleMessage) -> None:
+        if msg.type == "error":
+            errors.append(f"console.error on {page.url}: {msg.text}")
+
+    def on_request(req: Request) -> None:
+        parsed = urlparse(req.url)
+        if parsed.scheme in ("blob", "data"):
+            return
+        if parsed.hostname not in ("127.0.0.1", "localhost"):
+            errors.append(f"Unexpected outbound request on {page.url}: {req.url}")
+
+    page.on("pageerror", on_pageerror)
+    page.on("console", on_console)
+    page.on("request", on_request)
+
+
+def assert_no_horizontal_overflow(page: Page, label: str) -> None:
+    overflow = page.evaluate(
+        "() => ({ scrollWidth: document.documentElement.scrollWidth, clientWidth: document.documentElement.clientWidth })"
+    )
+    assert overflow["scrollWidth"] <= overflow["clientWidth"], (
+        f"Horizontal overflow on {label} ({page.viewport_size}): {overflow}"
+    )
+
+
+def verify_homepage_and_handoff(browser: Browser, errors: list[str]) -> None:
+    context = browser.new_context(viewport={"width": 1280, "height": 800})
+    page = context.new_page()
+    attach_guards(page, errors)
+
+    page.goto(f"{BASE_URL}/", wait_until="networkidle")
+
+    for href in ("/crop-image", "/resize-image", "/convert-image", "/compress-image"):
+        link = page.locator(f'#image-tools a[href="{href}"]')
+        expect(link).to_be_visible()
+
+    # Drop/choose sample-landscape.png in homepage dropzone and hand off to /crop-image
+    file_input = page.locator('[data-homepage-dropzone] input[type="file"]')
+    file_input.set_input_files(str(LANDSCAPE_PNG))
+
+    handoff_link = page.locator('[data-homepage-dropzone] a[href="/crop-image"]')
+    expect(handoff_link).to_be_visible()
+    handoff_link.click()
+    page.wait_for_url("**/crop-image")
+
+    expect(page.locator("[data-crop-canvas]")).to_be_visible()
+    expect(page.locator("[data-crop-dims-readout]")).to_have_text("320 × 200")
+
+    context.close()
+
+
+def verify_crop_image(browser: Browser, errors: list[str], tmp_dir: Path) -> None:
+    context = browser.new_context(
+        viewport={"width": 1280, "height": 800}, accept_downloads=True
+    )
+    page = context.new_page()
+    attach_guards(page, errors)
+
+    page.goto(f"{BASE_URL}/crop-image", wait_until="networkidle")
+
+    # 1. EXIF orientation=6 portrait check (raw 120x80 -> upright 80x120)
+    page.locator('[data-tool-file-input]').set_input_files(str(EXIF6_JPG))
+    expect(page.locator("[data-crop-canvas]")).to_be_visible()
+    expect(page.locator("[data-crop-dims-readout]")).to_have_text("80 × 120")
+
+    page.locator("[data-crop-change-file]").click()
+
+    # 2. Load 320x200 landscape PNG
+    page.locator('[data-tool-file-input]').set_input_files(str(LANDSCAPE_PNG))
+    expect(page.locator("[data-crop-dims-readout]")).to_have_text("320 × 200")
+
+    # Aspect preset 1:1 -> 200x200
+    page.locator('[data-aspect-chip="1:1"]').click()
+    expect(page.locator("[data-crop-dims-readout]")).to_have_text("200 × 200")
+
+    # Rotate right 90° and Flip horizontal
+    page.locator('[data-crop-op="cw"]').click()
+    expect(page.locator("[data-crop-dims-readout]")).to_have_text("200 × 200")
+    page.locator('[data-crop-op="flipH"]').click()
+    expect(page.locator("[data-crop-dims-readout]")).to_have_text("200 × 200")
+
+    # Keyboard arrow nudge on bottom-right handle
+    se_handle = page.locator('[data-crop-handle="se"]')
+    se_handle.focus()
+    page.keyboard.press("Shift+ArrowLeft")
+    nudged_w = int(page.locator('[data-crop-input="width"]').input_value())
+    nudged_h = int(page.locator('[data-crop-input="height"]').input_value())
+    assert nudged_w == nudged_h and nudged_w < 200, f"Expected shrunk 1:1 crop, got {nudged_w}x{nudged_h}"
+
+    # Undo -> back to 200x200; Redo -> back to nudged_w; Revert -> back to 320x200
+    page.locator("[data-history-undo]").click()
+    expect(page.locator("[data-crop-dims-readout]")).to_have_text("200 × 200")
+    page.locator("[data-history-redo]").click()
+    expect(page.locator("[data-crop-dims-readout]")).to_have_text(f"{nudged_w} × {nudged_h}")
+    page.locator("[data-history-revert]").click()
+    expect(page.locator("[data-crop-dims-readout]")).to_have_text("320 × 200")
+
+    # Apply 1:1 preset (200x200) and run crop
+    page.locator('[data-aspect-chip="1:1"]').click()
+    expect(page.locator("[data-crop-dims-readout]")).to_have_text("200 × 200")
+    page.locator("[data-crop-submit]").click()
+
+    expect(page.locator("[data-crop-result]")).to_be_visible()
+    result_img = page.locator("[data-crop-result-img]")
+    expect(result_img).to_be_visible()
+    dims = result_img.evaluate("img => ({ w: img.naturalWidth, h: img.naturalHeight })")
+    assert dims == {"w": 200, "h": 200}, f"Unexpected cropped image dims: {dims}"
+
+    with page.expect_download() as dl_info:
+        page.locator("[data-result-download]").click()
+    download = dl_info.value
+    assert download.suggested_filename.endswith("-cropped.png"), download.suggested_filename
+    out_path = tmp_dir / download.suggested_filename
+    download.save_as(str(out_path))
+    assert out_path.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
+    expect(page.locator("[data-toast]")).to_be_visible()
+
+    # Cross-tool handoff to /resize-image
+    page.locator('[data-handoff-tool="resize-image"]').click()
+    page.wait_for_url("**/resize-image")
+    expect(page.locator("[data-resize-dims-readout]")).to_have_text("200 × 200 → 200 × 200")
+
+    context.close()
+
+
+def verify_resize_image(browser: Browser, errors: list[str], tmp_dir: Path) -> None:
+    context = browser.new_context(
+        viewport={"width": 1280, "height": 800}, accept_downloads=True
+    )
+    page = context.new_page()
+    attach_guards(page, errors)
+
+    page.goto(f"{BASE_URL}/resize-image", wait_until="networkidle")
+    page.locator('[data-tool-file-input]').set_input_files(str(LANDSCAPE_PNG))
+    expect(page.locator("[data-resize-dims-readout]")).to_have_text("320 × 200 → 320 × 200")
+
+    lock_btn = page.locator("[data-resize-lock]")
+    expect(lock_btn).to_have_attribute("aria-pressed", "true")
+
+    # Locked aspect ratio: setting width=160 updates height=100
+    w_input = page.locator("[data-resize-width]")
+    h_input = page.locator("[data-resize-height]")
+    w_input.fill("160")
+    w_input.press("Tab")
+    expect(h_input).to_have_value("100")
+
+    # Unlock aspect ratio: arbitrary 150x90
+    lock_btn.click()
+    expect(lock_btn).to_have_attribute("aria-pressed", "false")
+    w_input.fill("150")
+    w_input.press("Tab")
+    h_input.fill("90")
+    h_input.press("Tab")
+    expect(page.locator("[data-resize-dims-readout]")).to_have_text("320 × 200 → 150 × 90")
+
+    # Percentage mode presets + upscaling warning
+    page.locator('[data-segment-value="percent"]').click()
+    page.locator('[data-resize-preset="150"]').click()
+    expect(page.locator('[data-inline-alert="warning"]')).to_be_visible()
+
+    # Pixel ceiling > 16.7 MP triggers blocking alert and disables submit
+    page.locator('[data-segment-value="pixels"]').click()
+    w_input.fill("5000")
+    w_input.press("Tab")
+    h_input.fill("5000")
+    h_input.press("Tab")
+    expect(page.locator('[data-inline-alert="error"]')).to_be_visible()
+    expect(page.locator("[data-resize-submit]")).to_be_disabled()
+
+    # Revert -> choose 50% (160x100) and run resize
+    page.locator("[data-history-revert]").click()
+    page.locator('[data-segment-value="percent"]').click()
+    page.locator('[data-resize-preset="50"]').click()
+    expect(page.locator("[data-resize-dims-readout]")).to_have_text("320 × 200 → 160 × 100")
+
+    page.locator("[data-resize-submit]").click()
+    expect(page.locator("[data-resize-result]")).to_be_visible()
+
+    dims = page.locator("[data-resize-preview-img]").evaluate(
+        "img => ({ w: img.naturalWidth, h: img.naturalHeight })"
+    )
+    assert dims == {"w": 160, "h": 100}, f"Unexpected resized dims: {dims}"
+
+    with page.expect_download() as dl_info:
+        page.locator("[data-result-download]").click()
+    download = dl_info.value
+    assert download.suggested_filename.endswith("-160x100.png"), download.suggested_filename
+    out_path = tmp_dir / download.suggested_filename
+    download.save_as(str(out_path))
+    assert out_path.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
+
+    context.close()
+
+
+def verify_convert_image(browser: Browser, errors: list[str], tmp_dir: Path) -> None:
+    context = browser.new_context(
+        viewport={"width": 1280, "height": 800}, accept_downloads=True
+    )
+    page = context.new_page()
+    attach_guards(page, errors)
+
+    page.goto(f"{BASE_URL}/convert-image", wait_until="networkidle")
+
+    # 1. Corrupt file error boundary
+    page.locator('[data-tool-file-input]').set_input_files(str(CORRUPT_JPG))
+    expect(page.locator('[data-inline-alert="error"]')).to_be_visible()
+
+    # 2. Transparent PNG -> JPEG bg control visible; hidden for PNG & WebP
+    page.locator('[data-tool-file-input]').set_input_files(str(TRANSPARENT_PNG))
+    bg_hex = page.locator('[aria-label="Background hex color"]')
+    expect(bg_hex).to_be_visible()
+
+    page.locator('[data-segment-value="image/png"]').click()
+    expect(bg_hex).to_be_hidden()
+    expect(page.locator('[data-inline-alert="info"]')).to_be_visible()
+
+    page.locator('[data-segment-value="image/webp"]').click()
+    expect(bg_hex).to_be_hidden()
+    page.locator("[data-convert-submit]").click()
+    expect(page.locator("[data-convert-result]")).to_be_visible()
+
+    with page.expect_download() as webp_dl_info:
+        page.locator("[data-result-download]").click()
+    webp_dl = webp_dl_info.value
+    assert webp_dl.suggested_filename.endswith(".webp"), webp_dl.suggested_filename
+    webp_path = tmp_dir / webp_dl.suggested_filename
+    webp_dl.save_as(str(webp_path))
+    webp_bytes = webp_path.read_bytes()
+    assert webp_bytes[:4] == b"RIFF" and webp_bytes[8:12] == b"WEBP"
+
+    # Edit again -> JPEG with #FF0000 background compositing
+    page.locator("[data-result-edit-again]").click()
+    page.locator('[data-segment-value="image/jpeg"]').click()
+    expect(bg_hex).to_be_visible()
+    bg_hex.fill("#FF0000")
+    bg_hex.press("Tab")
+    page.locator("[data-convert-submit]").click()
+    expect(page.locator("[data-convert-result]")).to_be_visible()
+
+    corner_rgba = page.locator("[data-convert-preview-img]").evaluate(
+        """(img) => {
+          const c = document.createElement('canvas');
+          c.width = img.naturalWidth;
+          c.height = img.naturalHeight;
+          const ctx = c.getContext('2d');
+          ctx.drawImage(img, 0, 0);
+          return Array.from(ctx.getImageData(2, 2, 1, 1).data);
+        }"""
+    )
+    assert corner_rgba[0] > 235 and corner_rgba[1] < 25 and corner_rgba[2] < 25, (
+        f"Expected #FF0000 composited corner pixel, got {corner_rgba}"
+    )
+
+    with page.expect_download() as jpg_dl_info:
+        page.locator("[data-result-download]").click()
+    jpg_dl = jpg_dl_info.value
+    assert jpg_dl.suggested_filename.endswith(".jpg"), jpg_dl.suggested_filename
+    jpg_path = tmp_dir / jpg_dl.suggested_filename
+    jpg_dl.save_as(str(jpg_path))
+    assert jpg_path.read_bytes()[:2] == b"\xff\xd8"
+
+    # 3. Opaque PNG -> JPEG background control stays hidden
+    page.locator("[data-result-start-over]").click()
+    page.locator('[data-tool-file-input]').set_input_files(str(LANDSCAPE_PNG))
+    page.locator('[data-segment-value="image/jpeg"]').click()
+    expect(page.locator('[aria-label="Background hex color"]')).to_be_hidden()
+
+    context.close()
+
+
+def verify_compress_image(browser: Browser, errors: list[str]) -> None:
+    context = browser.new_context(viewport={"width": 1280, "height": 800})
+    page = context.new_page()
+    attach_guards(page, errors)
+
+    page.goto(f"{BASE_URL}/compress-image", wait_until="networkidle")
+
+    # Transparent PNG shows JPEG bg picker, WebP hides it
+    page.locator('[data-tool-file-input]').set_input_files(str(TRANSPARENT_PNG))
+    bg_hex = page.locator('[aria-label="Background hex color"]')
+    expect(bg_hex).to_be_visible()
+    page.locator('[data-segment-value="image/webp"]').click()
+    expect(bg_hex).to_be_hidden()
+    page.locator('[data-segment-value="image/jpeg"]').click()
+    expect(bg_hex).to_be_visible()
+
+    page.locator("[data-compress-submit]").click()
+    expect(page.locator("[data-compress-result]")).to_be_visible()
+    expect(page.locator('[data-handoff-tool="crop-image"]')).to_be_visible()
+    expect(page.locator('[data-handoff-tool="resize-image"]')).to_be_visible()
+    expect(page.locator('[data-handoff-tool="convert-image"]')).to_be_visible()
+    assert page.locator('[data-handoff-tool="compress-image"]').count() == 0
+
+    # Opaque image keeps JPEG bg picker hidden
+    page.locator("[data-result-start-over]").click()
+    page.locator('[data-tool-file-input]').set_input_files(str(LANDSCAPE_PNG))
+    page.locator('[data-segment-value="image/jpeg"]').click()
+    expect(page.locator('[aria-label="Background hex color"]')).to_be_hidden()
+
+    context.close()
+
+
+def verify_responsive_theme_and_reduced_motion(
+    browser: Browser, errors: list[str]
+) -> None:
+    # Responsive widths in light & dark themes
+    for width, height in ((375, 812), (768, 1024), (1280, 800)):
+        context = browser.new_context(viewport={"width": width, "height": height})
+        page = context.new_page()
+        attach_guards(page, errors)
+
+        for route in ("/", "/crop-image", "/resize-image", "/convert-image", "/compress-image"):
+            page.goto(f"{BASE_URL}{route}", wait_until="networkidle")
+            assert_no_horizontal_overflow(page, route)
+
+        # Toggle theme dark -> light on /crop-image
+        page.goto(f"{BASE_URL}/crop-image", wait_until="networkidle")
+        page.locator('[data-tool-file-input]').set_input_files(str(LANDSCAPE_PNG))
+        assert_no_horizontal_overflow(page, "/crop-image working")
+
+        page.locator('[aria-label="Dark theme"]').click()
+        assert page.evaluate("() => document.documentElement.getAttribute('data-theme')") == "dark"
+        page.locator('[aria-label="Light theme"]').click()
+        assert page.evaluate("() => document.documentElement.getAttribute('data-theme')") == "light"
+
+        context.close()
+
+    # Reduced motion skips 3D canvas while keeping 2D operation functional
+    rm_context = browser.new_context(
+        viewport={"width": 1280, "height": 800}, reduced_motion="reduce"
+    )
+    rm_page = rm_context.new_page()
+    attach_guards(rm_page, errors)
+
+    rm_page.goto(f"{BASE_URL}/crop-image", wait_until="networkidle")
+    rm_page.locator('[data-tool-file-input]').set_input_files(str(LANDSCAPE_PNG))
+    expect(rm_page.locator("[data-operation-stage-3d]")).to_be_hidden()
+    assert rm_page.locator("[data-operation-stage-3d] canvas").count() == 0
+    rm_page.locator("[data-crop-submit]").click()
+    expect(rm_page.locator("[data-crop-result]")).to_be_visible()
+
+    rm_context.close()
+
+
+def main() -> None:
+    import tempfile
+
+    errors: list[str] = []
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_dir = Path(tmp)
+        with sync_playwright() as p:
+            browser = p.chromium.launch(channel="chrome", headless=True)
+            try:
+                verify_homepage_and_handoff(browser, errors)
+                verify_crop_image(browser, errors, tmp_dir)
+                verify_resize_image(browser, errors, tmp_dir)
+                verify_convert_image(browser, errors, tmp_dir)
+                verify_compress_image(browser, errors)
+                verify_responsive_theme_and_reduced_motion(browser, errors)
+            finally:
+                browser.close()
+
+    assert not errors, "Browser errors detected:\n" + "\n".join(errors)
+    print("All Phase 2 image tools E2E acceptance tests passed.")
+
+
+if __name__ == "__main__":
+    main()

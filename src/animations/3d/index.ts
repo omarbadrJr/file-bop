@@ -75,13 +75,14 @@ class ModelPreviewScene extends BaseScene {
 export async function mountModelPreview(
   container: HTMLElement,
   modelId: ModelId,
-  theme: StageTheme = 'light'
+  theme: StageTheme = 'light',
+  onContextLost?: () => void
 ): Promise<StagePreviewHandle> {
   const rect = container.getBoundingClientRect();
   const aspect = rect.height > 0 ? rect.width / rect.height : 1;
 
   const scene = new ModelPreviewScene(modelId, aspect, theme);
-  const manager = new SceneManager(container);
+  const manager = new SceneManager(container, { onContextLost });
   const mounted = await manager.mount(scene);
 
   if (!mounted) {

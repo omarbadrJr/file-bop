@@ -1,17 +1,45 @@
 import UnoCSS from 'unocss/vite';
 import { defineConfig, type Plugin } from 'vite';
 
+const CLEAN_TOOL_ROUTES = [
+  '/compress-image',
+  '/crop-image',
+  '/resize-image',
+  '/convert-image',
+] as const;
+
+function rewriteCleanRoute(url: string | undefined): string | undefined {
+  if (!url) return url;
+  const queryIdx = url.indexOf('?');
+  const rawPath = queryIdx >= 0 ? url.slice(0, queryIdx) : url;
+  const normalizedPath = rawPath.length > 1 && rawPath.endsWith('/') ? rawPath.slice(0, -1) : rawPath;
+  const query = queryIdx >= 0 ? url.slice(queryIdx) : '';
+
+  for (const route of CLEAN_TOOL_ROUTES) {
+    if (normalizedPath === route) {
+      return `${route}.html${query}`;
+    }
+  }
+  return url;
+}
+
 function cleanToolRoutesPlugin(): Plugin {
+  const middleware = (
+    req: { url?: string },
+    _res: unknown,
+    next: () => void
+  ): void => {
+    req.url = rewriteCleanRoute(req.url);
+    next();
+  };
+
   return {
     name: 'filebop-clean-tool-routes',
     configureServer(server) {
-      server.middlewares.use((req, _res, next) => {
-        const request = req as { url?: string };
-        if (request.url === '/compress-image' || request.url?.startsWith('/compress-image?')) {
-          request.url = request.url.replace('/compress-image', '/compress-image.html');
-        }
-        next();
-      });
+      server.middlewares.use(middleware);
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use(middleware);
     },
   };
 }
@@ -24,6 +52,9 @@ export default defineConfig({
       input: {
         main: 'index.html',
         compressImage: 'compress-image.html',
+        cropImage: 'crop-image.html',
+        resizeImage: 'resize-image.html',
+        convertImage: 'convert-image.html',
       },
     },
   },

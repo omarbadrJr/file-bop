@@ -42,13 +42,23 @@ export function checkCanvasPixelLimit(
   height: number,
   maxPixels = 16_700_000
 ): FileValidationResult {
+  if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
+    return {
+      ok: false,
+      message: 'Image dimensions are invalid.',
+    };
+  }
+
   const totalPixels = width * height;
-  if (Number.isFinite(totalPixels) && totalPixels > 0 && totalPixels <= maxPixels) {
+  if (Number.isFinite(totalPixels) && totalPixels <= maxPixels) {
     return { ok: true };
   }
 
+  const mp = (totalPixels / 1_000_000).toFixed(1);
+  const limitMp = (maxPixels / 1_000_000).toFixed(1);
+
   return {
     ok: false,
-    message: 'Image dimensions exceed browser canvas limits. Try a smaller image.',
+    message: `This image is ${Math.round(width)} × ${Math.round(height)} (about ${mp} MP), which is more than your browser can process safely. Resize it below ${limitMp} MP, then try again.`,
   };
 }

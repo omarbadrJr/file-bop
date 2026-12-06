@@ -5,7 +5,17 @@ import 'virtual:uno.css';
 import '../styles/tokens.css';
 
 import { mountGlobalFileDrop } from '../components/global-drop.ts';
-import { createDropzoneIcon } from '../components/icons.ts';
+import {
+  bindHistoryShortcuts,
+  createBackgroundColorControl,
+  createHistoryToolbar,
+  createImageDropzone,
+  createPanelActionBar,
+  createQualityControl,
+  createResultCard,
+  createSegmentedControl,
+  type ImageDropzoneHandle,
+} from '../components/image-workbench.ts';
 import {
   mountOperationAnimation,
   type OperationAnimationHandle,
@@ -17,14 +27,37 @@ import {
   type CompressImageInput,
   type CompressImageResult,
 } from '../operations/image/compression.ts';
+import { HistoryStack, getFormatDisplayLabel } from '../operations/image/image-math.ts';
+import {
+  ALLOWED_IMAGE_EXTS,
+  ALLOWED_IMAGE_MIMES,
+  decodeImageBitmap,
+  detectBitmapTransparency,
+} from '../operations/image/shared.ts';
 import { triggerBlobDownload } from '../operations/shared/download.ts';
-import { validateFileType } from '../operations/shared/file-validation.ts';
+import { checkCanvasPixelLimit, validateFileType } from '../operations/shared/file-validation.ts';
 import { OperationController } from '../operations/shared/operation-controller.ts';
 import { consumeFileFromHandoff } from '../utils/file-handoff.ts';
 import { formatFileSize } from '../utils/format-size.ts';
 
-const ALLOWED_MIMES = ['image/jpeg', 'image/png', 'image/webp'] as const;
-const ALLOWED_EXTS = ['.jpg', '.jpeg', '.png', '.webp'] as const;
+interface CompressWorkbenchState {
+  outputFormat: CompressImageFormat;
+  qualityPercent: number;
+  backgroundColor: string;
+}
+
+const FORMAT_OPTIONS: ReadonlyArray<{ value: CompressImageFormat; label: string }> = [
+  { value: 'image/jpeg', label: 'JPEG' },
+  { value: 'image/webp', label: 'WebP' },
+];
+
+function statesEqual(a: CompressWorkbenchState, b: CompressWorkbenchState): boolean {
+  return (
+    a.outputFormat === b.outputFormat &&
+    a.qualityPercent === b.qualityPercent &&
+    a.backgroundColor === b.backgroundColor
+  );
+}
 
 const themeSwitchEl = document.querySelector<HTMLElement>('[data-theme-switch]');
 if (themeSwitchEl) {
@@ -39,15 +72,19 @@ if (appRoot) {
 function mountCompressApp(root: HTMLElement): void {
   const controller = new OperationController<CompressImageInput, CompressImageResult>();
 
+  let loadToken = 0;
   let selectedFile: File | null = null;
+  let sourceWidth = 0;
+  let sourceHeight = 0;
+  let sourceHasTransparency = false;
   let sourcePreviewUrl: string | null = null;
   let outputPreviewUrl: string | null = null;
   let latestResult: CompressImageResult | null = null;
-  let outputFormat: CompressImageFormat = 'image/jpeg';
-  let qualityPercent = 80;
-  let backgroundColor = '#FFFFFF';
+  let history: HistoryStack<CompressWorkbenchState> | null = null;
+  let draftState: CompressWorkbenchState | null = null;
   let animHandle: OperationAnimationHandle | null = null;
-  let activeDropLabel: HTMLLabelElement | null = null;
+  let dropzoneHandle: ImageDropzoneHandle | null = null;
+  let unbindShortcuts: (() => void) | null = null;
 
   const revokeSourceUrl = (): void => {
     if (sourcePreviewUrl) {
@@ -63,106 +100,126 @@ function mountCompressApp(root: HTMLElement): void {
     }
   };
 
-  const cleanupAnimation = (): void => {
+  const cleanupWorkbench = (): void => {
     if (animHandle) {
       animHandle.dispose();
       animHandle = null;
     }
-  };
-
-  const acceptImageFile = (file: File | undefined): void => {
-    if (!file) return;
-    const check = validateFileType(file, ALLOWED_MIMES, ALLOWED_EXTS);
-    if (!check.ok) {
-      renderEmptyState(check.message);
-      return;
+    if (unbindShortcuts) {
+      unbindShortcuts();
+      unbindShortcuts = null;
     }
-    revokeSourceUrl();
-    revokeOutputUrl();
-    latestResult = null;
-    controller.reset();
-    selectedFile = file;
-    sourcePreviewUrl = URL.createObjectURL(file);
-    renderWorkbench();
   };
 
   const renderEmptyState = (errorMessage?: string): void => {
-    cleanupAnimation();
+    cleanupWorkbench();
     revokeSourceUrl();
     revokeOutputUrl();
     selectedFile = null;
+    sourceWidth = 0;
+    sourceHeight = 0;
+    sourceHasTransparency = false;
     latestResult = null;
+    history = null;
+    draftState = null;
     controller.reset();
     root.textContent = '';
 
-    const wrap = document.createElement('div');
-    wrap.className = 'max-w-[720px]';
+    const dropzone = createImageDropzone({
+      heading: 'Drop an image here',
+      ctaLabel: 'Choose an image',
+      formatsText: 'JPG, PNG, or WebP',
+      errorMessage,
+      onFile(file) {
+        void acceptImageFile(file);
+      },
+    });
+    dropzone.dropLabel.setAttribute('data-compress-dropzone', '');
+    dropzone.dropLabel.querySelector('input')?.setAttribute('data-compress-input', '');
+    dropzoneHandle = dropzone;
+    root.appendChild(dropzone.element);
+  };
 
-    const dropLabel = document.createElement('label');
-    activeDropLabel = dropLabel;
-    dropLabel.setAttribute('data-compress-dropzone', '');
-    dropLabel.className =
-      'flex min-h-[240px] cursor-pointer flex-col items-center justify-center gap-3 rounded-[14px] border-2 border-dashed border-borderStrong bg-surface p-8 text-center transition-colors hover:border-brand focus-within:border-brand focus-within:bg-brandSoft';
-
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = '.jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp';
-    input.setAttribute('data-compress-input', '');
-    input.className = 'sr-only';
-
-    const iconWrap = document.createElement('span');
-    iconWrap.className = 'text-brand';
-    iconWrap.appendChild(createDropzoneIcon({ size: 24 }));
-
-    const heading = document.createElement('p');
-    heading.className = 'font-display text-lg font-semibold text-ink';
-    heading.textContent = 'Drop an image here';
-
-    const cta = document.createElement('span');
-    cta.className =
-      'inline-flex items-center rounded-[10px] bg-brand px-4 py-2 text-sm font-semibold text-brandInk';
-    cta.textContent = 'Choose an image';
-
-    const formats = document.createElement('p');
-    formats.className = 'text-sm text-muted';
-    formats.textContent = 'JPG, PNG, or WebP';
-
-    dropLabel.append(input, iconWrap, heading, cta, formats);
-
-    const privacy = document.createElement('p');
-    privacy.className = 'mt-3 text-sm text-muted';
-    privacy.textContent = 'Processed on your device. Never uploaded.';
-
-    wrap.append(dropLabel, privacy);
-
-    if (errorMessage) {
-      const alert = document.createElement('div');
-      alert.setAttribute('role', 'alert');
-      alert.className = 'mt-3 rounded-[10px] bg-errorBg p-3 text-sm text-error';
-      alert.textContent = errorMessage;
-      wrap.appendChild(alert);
+  const acceptImageFile = async (file: File | undefined): Promise<void> => {
+    if (!file) return;
+    const typeCheck = validateFileType(file, ALLOWED_IMAGE_MIMES, ALLOWED_IMAGE_EXTS);
+    if (!typeCheck.ok) {
+      renderEmptyState(typeCheck.message);
+      return;
     }
 
-    input.addEventListener('change', () => {
-      acceptImageFile(input.files?.[0]);
-      input.value = '';
-    });
+    const token = ++loadToken;
+    let decoded: ImageBitmap | null = null;
 
-    root.appendChild(wrap);
+    try {
+      decoded = await decodeImageBitmap(file);
+      if (token !== loadToken) {
+        decoded.close();
+        return;
+      }
+
+      const pixelCheck = checkCanvasPixelLimit(decoded.width, decoded.height);
+      if (!pixelCheck.ok) {
+        decoded.close();
+        renderEmptyState(pixelCheck.message);
+        return;
+      }
+
+      const width = decoded.width;
+      const height = decoded.height;
+      const hasAlpha = detectBitmapTransparency(file, decoded);
+      decoded.close();
+      decoded = null;
+
+      const initialFormat: CompressImageFormat =
+        file.type.toLowerCase() === 'image/webp' || file.name.toLowerCase().endsWith('.webp')
+          ? 'image/webp'
+          : 'image/jpeg';
+
+      const initialState: CompressWorkbenchState = {
+        outputFormat: initialFormat,
+        qualityPercent: 80,
+        backgroundColor: '#FFFFFF',
+      };
+
+      cleanupWorkbench();
+      revokeSourceUrl();
+      revokeOutputUrl();
+
+      selectedFile = file;
+      sourceWidth = width;
+      sourceHeight = height;
+      sourceHasTransparency = hasAlpha;
+      sourcePreviewUrl = URL.createObjectURL(file);
+      latestResult = null;
+      controller.reset();
+      history = new HistoryStack(initialState);
+      draftState = structuredClone(initialState);
+
+      renderWorkbench();
+    } catch (error: unknown) {
+      decoded?.close();
+      if (token !== loadToken) return;
+      const msg =
+        error instanceof Error && error.message
+          ? error.message
+          : "This file couldn't be read. It may be damaged or not really an image file. Try exporting it again.";
+      renderEmptyState(msg);
+    }
   };
 
   const renderWorkbench = (): void => {
-    if (!selectedFile || !sourcePreviewUrl) return;
-    activeDropLabel = null;
-    cleanupAnimation();
-    root.textContent = '';
-
+    if (!selectedFile || !sourcePreviewUrl || !history || !draftState) return;
     const file = selectedFile;
+    const historyStack = history;
+
+    dropzoneHandle = null;
+    cleanupWorkbench();
+    root.textContent = '';
 
     const grid = document.createElement('div');
     grid.className = 'grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]';
 
-    // Left column: recessed preview mat + 3D operation stage
     const leftCol = document.createElement('div');
     leftCol.className = 'flex min-w-0 flex-col gap-4';
 
@@ -183,17 +240,50 @@ function mountCompressApp(root: HTMLElement): void {
 
     const fileStatsEl = document.createElement('div');
     fileStatsEl.setAttribute('data-compress-file-stats', '');
-    fileStatsEl.className = 'flex items-center gap-2.5 font-mono text-[0.8125rem] tabular-nums text-muted';
+    fileStatsEl.className =
+      'flex items-center gap-2.5 font-mono text-[0.8125rem] tabular-nums text-muted';
 
     const dimsEl = document.createElement('span');
-    dimsEl.hidden = true;
+    dimsEl.textContent = `${sourceWidth} × ${sourceHeight}`;
 
     const sizeEl = document.createElement('span');
     sizeEl.textContent = formatFileSize(file.size);
 
     fileStatsEl.append(dimsEl, sizeEl);
-
     fileMetaRow.append(fileNameEl, fileStatsEl);
+
+    let syncControlsFromDraft: () => void = () => {};
+
+    const applyHistoryAction = (kind: 'undo' | 'redo' | 'revert'): void => {
+      if (latestResult) return;
+      const next =
+        kind === 'undo'
+          ? historyStack.undo()
+          : kind === 'redo'
+            ? historyStack.redo()
+            : historyStack.revert();
+      if (!next) return;
+      draftState = next;
+      syncControlsFromDraft();
+      historyToolbar.announce(
+        kind === 'undo'
+          ? 'Undid last compression setting.'
+          : kind === 'redo'
+            ? 'Redid compression setting.'
+            : 'Reverted compression settings.'
+      );
+    };
+
+    const historyToolbar = createHistoryToolbar({
+      onUndo: () => applyHistoryAction('undo'),
+      onRedo: () => applyHistoryAction('redo'),
+      onRevert: () => applyHistoryAction('revert'),
+    });
+
+    unbindShortcuts = bindHistoryShortcuts({
+      onUndo: () => applyHistoryAction('undo'),
+      onRedo: () => applyHistoryAction('redo'),
+    });
 
     const imgWrap = document.createElement('div');
     imgWrap.className =
@@ -204,214 +294,103 @@ function mountCompressApp(root: HTMLElement): void {
     previewImg.src = outputPreviewUrl ?? sourcePreviewUrl;
     previewImg.alt = `Preview of ${file.name}`;
     previewImg.className = 'max-h-[400px] max-w-full object-contain';
-    previewImg.addEventListener('load', () => {
-      if (previewImg.naturalWidth > 0 && previewImg.naturalHeight > 0) {
-        dimsEl.textContent = `${previewImg.naturalWidth} × ${previewImg.naturalHeight}`;
-        dimsEl.hidden = false;
-      }
-    });
-
     imgWrap.appendChild(previewImg);
-    previewMat.append(fileMetaRow, imgWrap);
+
+    previewMat.append(fileMetaRow, historyToolbar.element, imgWrap);
     leftCol.append(stageHost, previewMat);
 
-    // Right column: Settings panel OR Result card
     const rightCol = document.createElement('aside');
     rightCol.setAttribute('data-compress-panel', '');
     rightCol.className =
-      'flex flex-col gap-5 rounded-[10px] border border-borderSubtle bg-surface p-5';
+      'flex flex-col gap-5 rounded-[10px] border border-borderSubtle bg-surface p-5 lg:min-h-[60vh]';
 
     const renderSettingsPanel = (): void => {
       rightCol.textContent = '';
       rightCol.removeAttribute('data-compress-result');
+      historyToolbar.element.hidden = false;
+      if (!draftState) return;
 
-      // Output format segmented control
-      const formatFieldset = document.createElement('fieldset');
-      formatFieldset.className = 'flex flex-col gap-2 border-0 p-0';
-
-      const formatLegend = document.createElement('legend');
-      formatLegend.className = 'text-sm font-medium text-ink';
-      formatLegend.textContent = 'Output format';
-
-      const formatTrack = document.createElement('div');
-      formatTrack.className = 'grid grid-cols-2 gap-1 rounded-[10px] bg-recessed p-1';
-
-      const bgSection = document.createElement('div');
-
-      const updateFormatUI = (): void => {
-        bgSection.hidden = outputFormat !== 'image/jpeg';
-        for (const label of Array.from(formatTrack.querySelectorAll<HTMLLabelElement>('label'))) {
-          const isSelected = label.dataset['format'] === outputFormat;
-          label.className = isSelected
-            ? 'cursor-pointer rounded-[6px] bg-surface py-1.5 text-center text-sm font-semibold text-ink'
-            : 'cursor-pointer rounded-[6px] py-1.5 text-center text-sm font-medium text-muted hover:text-ink';
+      const commitDraft = (next: CompressWorkbenchState): void => {
+        draftState = next;
+        if (!statesEqual(historyStack.current, next)) {
+          historyStack.push(next);
         }
+        syncControlsFromDraft();
       };
 
-      const formats: ReadonlyArray<{ value: CompressImageFormat; label: string }> = [
-        { value: 'image/jpeg', label: 'JPEG' },
-        { value: 'image/webp', label: 'WebP' },
-      ];
-
-      for (const opt of formats) {
-        const label = document.createElement('label');
-        label.dataset['format'] = opt.value;
-
-        const radio = document.createElement('input');
-        radio.type = 'radio';
-        radio.name = 'compress-format';
-        radio.value = opt.value;
-        radio.checked = outputFormat === opt.value;
-        radio.className = 'sr-only';
-        radio.addEventListener('change', () => {
-          outputFormat = opt.value;
-          updateFormatUI();
-        });
-
-        label.append(radio, document.createTextNode(opt.label));
-        formatTrack.appendChild(label);
-      }
-
-      formatFieldset.append(formatLegend, formatTrack);
-
-      // Quality slider + synced numeric field
-      const qualityGroup = document.createElement('div');
-      qualityGroup.className = 'flex flex-col gap-2';
-
-      const qualityHeader = document.createElement('div');
-      qualityHeader.className = 'flex items-center justify-between gap-2';
-
-      const qualityLabel = document.createElement('label');
-      qualityLabel.htmlFor = 'compress-quality-range';
-      qualityLabel.className = 'text-sm font-medium text-ink';
-      qualityLabel.textContent = 'Quality';
-
-      const qualityNumberWrap = document.createElement('div');
-      qualityNumberWrap.className = 'flex items-center gap-1';
-
-      const qualityNumber = document.createElement('input');
-      qualityNumber.type = 'number';
-      qualityNumber.inputMode = 'numeric';
-      qualityNumber.min = '10';
-      qualityNumber.max = '95';
-      qualityNumber.value = String(qualityPercent);
-      qualityNumber.setAttribute('aria-label', 'Quality percentage');
-      qualityNumber.className =
-        'w-16 rounded-[6px] border border-borderStrong bg-ground px-2 py-1 text-right font-mono text-[0.8125rem] tabular-nums text-ink';
-
-      const pctUnit = document.createElement('span');
-      pctUnit.className = 'font-mono text-[0.8125rem] text-muted';
-      pctUnit.textContent = '%';
-
-      qualityNumberWrap.append(qualityNumber, pctUnit);
-      qualityHeader.append(qualityLabel, qualityNumberWrap);
-
-      const qualityRange = document.createElement('input');
-      qualityRange.id = 'compress-quality-range';
-      qualityRange.type = 'range';
-      qualityRange.min = '10';
-      qualityRange.max = '95';
-      qualityRange.step = '1';
-      qualityRange.value = String(qualityPercent);
-      qualityRange.className = 'w-full accent-brand';
-
-      const qualityHelp = document.createElement('p');
-      qualityHelp.id = 'compress-quality-help';
-      qualityHelp.className = 'text-sm text-muted';
-      qualityHelp.textContent = 'Lower quality produces smaller files; exact output size depends on image detail.';
-      qualityRange.setAttribute('aria-describedby', qualityHelp.id);
-
-      qualityRange.addEventListener('input', () => {
-        qualityPercent = Number(qualityRange.value);
-        qualityNumber.value = String(qualityPercent);
+      const formatControl = createSegmentedControl<CompressImageFormat>({
+        legend: 'Output format',
+        name: 'compress-format',
+        options: FORMAT_OPTIONS,
+        value: draftState.outputFormat,
+        onChange(nextFormat) {
+          if (!draftState) return;
+          commitDraft({ ...draftState, outputFormat: nextFormat });
+        },
       });
 
-      qualityNumber.addEventListener('change', () => {
-        const parsed = Math.min(95, Math.max(10, Math.round(Number(qualityNumber.value) || 80)));
-        qualityPercent = parsed;
-        qualityNumber.value = String(parsed);
-        qualityRange.value = String(parsed);
+      const qualityControl = createQualityControl({
+        id: 'compress-quality-range',
+        value: draftState.qualityPercent,
+        helpText: 'Lower quality produces smaller files; exact output size depends on image detail.',
+        onChange(percent, commit) {
+          if (!draftState) return;
+          draftState = { ...draftState, qualityPercent: percent };
+          if (commit) {
+            commitDraft(draftState);
+          }
+        },
       });
 
-      qualityGroup.append(qualityHeader, qualityRange, qualityHelp);
-
-      // JPEG background fill for transparent inputs
-      bgSection.className = 'flex flex-col gap-2';
-
-      const bgLabel = document.createElement('label');
-      bgLabel.htmlFor = 'compress-bg-color';
-      bgLabel.className = 'text-sm font-medium text-ink';
-      bgLabel.textContent = 'Background color (for transparent PNGs)';
-
-      const bgRow = document.createElement('div');
-      bgRow.className = 'flex items-center gap-2';
-
-      const bgPicker = document.createElement('input');
-      bgPicker.id = 'compress-bg-color';
-      bgPicker.type = 'color';
-      bgPicker.value = backgroundColor;
-      bgPicker.className = 'h-9 w-11 cursor-pointer rounded-[6px] border border-borderStrong bg-ground p-0.5';
-
-      const bgHex = document.createElement('input');
-      bgHex.type = 'text';
-      bgHex.value = backgroundColor;
-      bgHex.setAttribute('aria-label', 'Background hex color');
-      bgHex.className =
-        'w-28 rounded-[6px] border border-borderStrong bg-ground px-2.5 py-1.5 font-mono text-[0.8125rem] text-ink';
-
-      bgPicker.addEventListener('input', () => {
-        backgroundColor = bgPicker.value.toUpperCase();
-        bgHex.value = backgroundColor;
-      });
-      bgHex.addEventListener('change', () => {
-        const raw = bgHex.value.trim();
-        if (/^#[0-9a-fA-F]{6}$/.test(raw)) {
-          backgroundColor = raw.toUpperCase();
-          bgPicker.value = backgroundColor;
-        } else {
-          bgHex.value = backgroundColor;
-        }
+      const bgControl = createBackgroundColorControl({
+        id: 'compress-bg-color',
+        value: draftState.backgroundColor,
+        onChange(hex, commit) {
+          if (!draftState) return;
+          draftState = { ...draftState, backgroundColor: hex };
+          if (commit) {
+            commitDraft(draftState);
+          }
+        },
       });
 
-      bgRow.append(bgPicker, bgHex);
-      bgSection.append(bgLabel, bgRow);
-
-      // Actions
-      const actions = document.createElement('div');
-      actions.className = 'flex flex-col gap-2 pt-2';
+      const actions = createPanelActionBar();
 
       const compressBtn = document.createElement('button');
       compressBtn.type = 'button';
       compressBtn.setAttribute('data-compress-submit', '');
       compressBtn.className =
-        'w-full cursor-pointer rounded-[10px] bg-brand px-4 py-2.5 text-sm font-semibold text-brandInk transition-colors hover:bg-brandHover disabled:cursor-not-allowed disabled:opacity-60';
+        'h-10 w-full cursor-pointer rounded-[10px] bg-brand px-4 text-sm font-semibold text-brandInk transition-colors hover:bg-brandHover active:translate-y-px disabled:cursor-not-allowed disabled:opacity-60';
       compressBtn.textContent = 'Compress image';
 
       const startOverBtn = document.createElement('button');
       startOverBtn.type = 'button';
       startOverBtn.setAttribute('data-compress-start-over', '');
       startOverBtn.className =
-        'w-full cursor-pointer rounded-[10px] border border-borderStrong bg-surface px-4 py-2 text-sm font-medium text-ink transition-colors hover:bg-recessed';
+        'h-10 w-full cursor-pointer rounded-[10px] border border-borderStrong bg-surface px-4 text-sm font-medium text-ink transition-colors hover:bg-recessed active:translate-y-px';
       startOverBtn.textContent = 'Choose a different file';
+      startOverBtn.addEventListener('click', () => renderEmptyState());
 
       compressBtn.addEventListener('click', () => {
-        if (!selectedFile) return;
+        if (!draftState) return;
         compressBtn.disabled = true;
-        compressBtn.textContent = 'Processing…';
+        compressBtn.setAttribute('aria-busy', 'true');
+        compressBtn.textContent = 'Compressing…';
 
         void controller
           .run(
             {
-              file: selectedFile,
-              format: outputFormat,
-              quality: qualityPercent / 100,
-              backgroundColor,
+              file,
+              format: draftState.outputFormat,
+              quality: draftState.qualityPercent / 100,
+              backgroundColor: draftState.backgroundColor,
             },
             compressImage
           )
           .then((result) => {
             if (!result) {
               compressBtn.disabled = false;
+              compressBtn.removeAttribute('aria-busy');
               compressBtn.textContent = 'Compress image';
               return;
             }
@@ -419,89 +398,76 @@ function mountCompressApp(root: HTMLElement): void {
             revokeOutputUrl();
             outputPreviewUrl = URL.createObjectURL(result.blob);
             previewImg.src = outputPreviewUrl;
-            renderResultCard(result);
+            renderResultPanel(result);
           });
       });
 
-      startOverBtn.addEventListener('click', () => {
-        renderEmptyState();
-      });
-
       actions.append(compressBtn, startOverBtn);
-      rightCol.append(formatFieldset, qualityGroup, bgSection, actions);
-      updateFormatUI();
+      rightCol.append(formatControl.element, qualityControl.element, bgControl.element, actions);
+
+      syncControlsFromDraft = (): void => {
+        if (!draftState) return;
+        const current = draftState;
+
+        historyToolbar.update({
+          canUndo: historyStack.canUndo,
+          canRedo: historyStack.canRedo,
+          canRevert: historyStack.canRevert,
+        });
+
+        formatControl.setValue(current.outputFormat);
+        qualityControl.setValue(current.qualityPercent);
+        bgControl.setValue(current.backgroundColor);
+
+        bgControl.element.hidden = !(
+          current.outputFormat === 'image/jpeg' && sourceHasTransparency
+        );
+      };
+
+      syncControlsFromDraft();
     };
 
-    const renderResultCard = (result: CompressImageResult): void => {
+    const renderResultPanel = (result: CompressImageResult): void => {
       rightCol.textContent = '';
       rightCol.setAttribute('data-compress-result', '');
+      historyToolbar.element.hidden = true;
 
-      const title = document.createElement('h2');
-      title.className = 'font-display text-[1.375rem] font-semibold leading-[1.25] tracking-[-0.015em] text-ink';
-      title.textContent = 'Compressed';
-
-      const sizeReadout = document.createElement('p');
-      sizeReadout.setAttribute('data-compress-size-comparison', '');
-      sizeReadout.className = 'font-mono text-[0.8125rem] tabular-nums text-ink';
-      sizeReadout.textContent = `${formatFileSize(result.originalBytes)} → ${formatFileSize(result.compressedBytes)}`;
-
-      const deltaNote = document.createElement('p');
-      deltaNote.setAttribute('data-compress-savings', '');
-      if (result.compressedBytes < result.originalBytes) {
-        deltaNote.className = 'font-mono text-[0.8125rem] font-semibold tabular-nums text-success';
-        deltaNote.textContent = `−${result.savingsPercent}%`;
-      } else {
-        deltaNote.className = 'text-sm text-muted';
-        deltaNote.textContent = 'The output is larger than the original. Try a lower quality.';
-      }
-
-      const extLabel = result.mimeType === 'image/webp' ? 'WebP' : 'JPG';
-
-      const actions = document.createElement('div');
-      actions.className = 'flex flex-col gap-2 pt-2';
-
-      const downloadBtn = document.createElement('button');
-      downloadBtn.type = 'button';
-      downloadBtn.setAttribute('data-compress-download', '');
-      downloadBtn.className =
-        'w-full cursor-pointer rounded-[10px] bg-brand px-4 py-2.5 text-sm font-semibold text-brandInk transition-colors hover:bg-brandHover';
-      downloadBtn.textContent = `Download ${extLabel}`;
-      downloadBtn.addEventListener('click', () => {
-        triggerBlobDownload(result.blob, result.filename);
+      const outputFile = new File([result.blob], result.filename, {
+        type: result.mimeType,
+        lastModified: Date.now(),
       });
+      const extLabel = getFormatDisplayLabel(result.mimeType);
+      const isSmaller = result.compressedBytes < result.originalBytes;
 
-      const editAgainBtn = document.createElement('button');
-      editAgainBtn.type = 'button';
-      editAgainBtn.setAttribute('data-compress-edit-again', '');
-      editAgainBtn.className =
-        'w-full cursor-pointer rounded-[10px] border border-borderStrong bg-surface px-4 py-2 text-sm font-medium text-ink transition-colors hover:bg-recessed';
-      editAgainBtn.textContent = 'Edit again';
-      editAgainBtn.addEventListener('click', () => {
-        revokeOutputUrl();
-        latestResult = null;
-        if (sourcePreviewUrl) {
-          previewImg.src = sourcePreviewUrl;
-        }
-        controller.reset();
-        renderSettingsPanel();
-      });
-
-      const startOverBtn = document.createElement('button');
-      startOverBtn.type = 'button';
-      startOverBtn.setAttribute('data-compress-reset', '');
-      startOverBtn.className =
-        'w-full cursor-pointer rounded-[10px] px-4 py-2 text-sm font-medium text-muted transition-colors hover:bg-recessed hover:text-ink';
-      startOverBtn.textContent = 'Start over';
-      startOverBtn.addEventListener('click', () => {
-        renderEmptyState();
-      });
-
-      actions.append(downloadBtn, editAgainBtn, startOverBtn);
-      rightCol.append(title, sizeReadout, deltaNote, actions);
+      rightCol.appendChild(
+        createResultCard({
+          title: 'Compressed',
+          dimensionsText: `${result.width} × ${result.height}`,
+          sizeComparison: `${formatFileSize(result.originalBytes)} → ${formatFileSize(result.compressedBytes)}`,
+          deltaText: isSmaller
+            ? `−${result.savingsPercent}%`
+            : 'The output is larger than the original. Try a lower quality.',
+          deltaTone: isSmaller ? 'success' : 'muted',
+          downloadLabel: `Download ${extLabel}`,
+          outputFile,
+          currentToolId: 'compress-image',
+          onDownload: () => triggerBlobDownload(result.blob, result.filename),
+          onEditAgain: () => {
+            revokeOutputUrl();
+            latestResult = null;
+            if (sourcePreviewUrl) {
+              previewImg.src = sourcePreviewUrl;
+            }
+            controller.reset();
+            renderSettingsPanel();
+          },
+          onStartOver: () => renderEmptyState(),
+        })
+      );
     };
 
     if (latestResult) {
-      renderResultCard(latestResult);
+      renderResultPanel(latestResult);
     } else {
       renderSettingsPanel();
     }
@@ -519,17 +485,10 @@ function mountCompressApp(root: HTMLElement): void {
   const cleanupGlobalDrop = mountGlobalFileDrop({
     label: 'Drop image anywhere to compress',
     onDragChange(active) {
-      if (!activeDropLabel) return;
-      if (active) {
-        activeDropLabel.classList.remove('border-dashed', 'border-borderStrong', 'bg-surface');
-        activeDropLabel.classList.add('border-solid', 'border-brand', 'bg-brandSoft');
-      } else {
-        activeDropLabel.classList.remove('border-solid', 'border-brand', 'bg-brandSoft');
-        activeDropLabel.classList.add('border-dashed', 'border-borderStrong', 'bg-surface');
-      }
+      dropzoneHandle?.setDragActive(active);
     },
     onDrop(file) {
-      acceptImageFile(file);
+      void acceptImageFile(file);
     },
   });
 
@@ -537,7 +496,7 @@ function mountCompressApp(root: HTMLElement): void {
 
   void consumeFileFromHandoff().then((handoffFile) => {
     if (handoffFile) {
-      acceptImageFile(handoffFile);
+      void acceptImageFile(handoffFile);
     }
   });
 
@@ -545,7 +504,7 @@ function mountCompressApp(root: HTMLElement): void {
     'pagehide',
     () => {
       cleanupGlobalDrop();
-      cleanupAnimation();
+      cleanupWorkbench();
       revokeSourceUrl();
       revokeOutputUrl();
     },
