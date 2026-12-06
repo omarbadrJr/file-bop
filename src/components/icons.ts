@@ -403,3 +403,65 @@ export function createUnlockIcon(options?: IconOptions): SVGSVGElement {
     options,
   );
 }
+
+export function createTrashIcon(options?: IconOptions): SVGSVGElement {
+  return createSvg(
+    [
+      {
+        tag: 'path',
+        attrs: {
+          d: 'M3.5 5.5h13M8 5.5V4a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1.5M5.5 5.5l.7 10a1.5 1.5 0 0 0 1.5 1.5h4.6a1.5 1.5 0 0 0 1.5-1.5l.7-10M8.5 9v5M11.5 9v5',
+        },
+      },
+    ],
+    options,
+  );
+}
+
+export function createCloseIcon(options?: IconOptions): SVGSVGElement {
+  return createSvg(
+    [{ tag: 'path', attrs: { d: 'm5 5 10 10M15 5 5 15' } }],
+    options,
+  );
+}
+
+export function createArrowUpIcon(options?: IconOptions): SVGSVGElement {
+  return createSvg(
+    [{ tag: 'path', attrs: { d: 'M10 15.5v-11M5.5 9 10 4.5 14.5 9' } }],
+    options,
+  );
+}
+
+export function createArrowDownIcon(options?: IconOptions): SVGSVGElement {
+  return createSvg(
+    [{ tag: 'path', attrs: { d: 'M10 4.5v11M5.5 11 10 15.5 14.5 11' } }],
+    options,
+  );
+}
+
+export function createGripIcon(options?: IconOptions): SVGSVGElement {
+  return createSvg(
+    [{ tag: 'path', attrs: { d: 'M6 6.5h8M6 10h8M6 13.5h8' } }],
+    options,
+  );
+}
+
+export function createPlusIcon(options?: IconOptions): SVGSVGElement {
+  return createSvg(
+    [{ tag: 'path', attrs: { d: 'M10 4.5v11M4.5 10h11' } }],
+    options,
+  );
+}
+
+export function createExtractIcon(options?: IconOptions): SVGSVGElement {
+  return createSvg(
+    [
+      {
+        tag: 'path',
+        attrs: { d: 'M10.5 3.5H6A1.5 1.5 0 0 0 4.5 5v10A1.5 1.5 0 0 0 6 16.5h8a1.5 1.5 0 0 0 1.5-1.5v-4.5' },
+      },
+      { tag: 'path', attrs: { d: 'M10.5 9.5 16.5 3.5M12.5 3.5h4v4' } },
+    ],
+    options,
+  );
+}

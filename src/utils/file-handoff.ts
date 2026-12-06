@@ -3,12 +3,25 @@ const STORE_NAME = 'handoff';
 const RECORD_KEY = 'pending';
 const SESSION_FLAG = 'filebop-handoff-ready';
 
-interface HandoffRecord {
+interface HandoffFileEntry {
   blob: Blob;
   name: string;
   type: string;
   lastModified: number;
+}
+
+interface HandoffRecord {
+  files: HandoffFileEntry[];
   createdAt: number;
+}
+
+interface LegacySingleHandoffRecord {
+  blob?: unknown;
+  name?: unknown;
+  type?: unknown;
+  lastModified?: unknown;
+  files?: unknown;
+  createdAt?: unknown;
 }
 
 function openHandoffDb(): Promise<IDBDatabase> {
@@ -62,16 +75,22 @@ export async function clearFileHandoff(): Promise<void> {
   }
 }
 
-export async function stageFileForToolHandoff(file: File): Promise<boolean> {
+export async function stageFilesForToolHandoff(files: readonly File[]): Promise<boolean> {
+  if (files.length === 0) {
+    return false;
+  }
+
   let db: IDBDatabase | null = null;
   try {
     db = await openHandoffDb();
     const database = db;
     const record: HandoffRecord = {
-      blob: file,
-      name: file.name,
-      type: file.type,
-      lastModified: file.lastModified,
+      files: files.map((file) => ({
+        blob: file,
+        name: file.name,
+        type: file.type,
+        lastModified: file.lastModified,
+      })),
       createdAt: Date.now(),
     };
 
@@ -79,7 +98,7 @@ export async function stageFileForToolHandoff(file: File): Promise<boolean> {
       const tx = database.transaction(STORE_NAME, 'readwrite');
       tx.objectStore(STORE_NAME).put(record, RECORD_KEY);
       tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error ?? new Error('Failed to stage handoff file'));
+      tx.onerror = () => reject(tx.error ?? new Error('Failed to stage handoff files'));
       tx.onabort = () => reject(tx.error ?? new Error('Handoff write aborted'));
     });
 
@@ -97,7 +116,56 @@ export async function stageFileForToolHandoff(file: File): Promise<boolean> {
   }
 }
 
-export async function consumeFileFromHandoff(maxAgeMs = 60_000): Promise<File | null> {
+export async function stageFileForToolHandoff(file: File): Promise<boolean> {
+  return stageFilesForToolHandoff([file]);
+}
+
+function normalizeHandoffRecord(raw: unknown): HandoffRecord | null {
+  if (!raw || typeof raw !== 'object') {
+    return null;
+  }
+  const candidate = raw as LegacySingleHandoffRecord;
+  if (typeof candidate.createdAt !== 'number') {
+    return null;
+  }
+
+  if (Array.isArray(candidate.files)) {
+    const entries: HandoffFileEntry[] = [];
+    for (const item of candidate.files) {
+      if (!item || typeof item !== 'object') continue;
+      const entry = item as Partial<HandoffFileEntry>;
+      if (entry.blob instanceof Blob && typeof entry.name === 'string') {
+        entries.push({
+          blob: entry.blob,
+          name: entry.name,
+          type: typeof entry.type === 'string' ? entry.type : entry.blob.type,
+          lastModified:
+            typeof entry.lastModified === 'number' ? entry.lastModified : Date.now(),
+        });
+      }
+    }
+    return entries.length > 0 ? { files: entries, createdAt: candidate.createdAt } : null;
+  }
+
+  if (candidate.blob instanceof Blob && typeof candidate.name === 'string') {
+    return {
+      files: [
+        {
+          blob: candidate.blob,
+          name: candidate.name,
+          type: typeof candidate.type === 'string' ? candidate.type : candidate.blob.type,
+          lastModified:
+            typeof candidate.lastModified === 'number' ? candidate.lastModified : Date.now(),
+        },
+      ],
+      createdAt: candidate.createdAt,
+    };
+  }
+
+  return null;
+}
+
+export async function consumeFilesFromHandoff(maxAgeMs = 60_000): Promise<File[]> {
   let hasFlag = false;
   try {
     hasFlag = window.sessionStorage.getItem(SESSION_FLAG) === '1';
@@ -108,7 +176,7 @@ export async function consumeFileFromHandoff(maxAgeMs = 60_000): Promise<File | 
 
   if (!hasFlag) {
     void clearFileHandoff();
-    return null;
+    return [];
   }
 
   let db: IDBDatabase | null = null;
@@ -119,26 +187,7 @@ export async function consumeFileFromHandoff(maxAgeMs = 60_000): Promise<File | 
       try {
         const tx = database.transaction(STORE_NAME, 'readonly');
         const req = tx.objectStore(STORE_NAME).get(RECORD_KEY);
-        req.onsuccess = () => {
-          const val = req.result as Partial<HandoffRecord> | undefined;
-          if (
-            val &&
-            val.blob instanceof Blob &&
-            typeof val.name === 'string' &&
-            typeof val.createdAt === 'number'
-          ) {
-            resolve({
-              blob: val.blob,
-              name: val.name,
-              type: typeof val.type === 'string' ? val.type : val.blob.type,
-              lastModified:
-                typeof val.lastModified === 'number' ? val.lastModified : Date.now(),
-              createdAt: val.createdAt,
-            });
-          } else {
-            resolve(null);
-          }
-        };
+        req.onsuccess = () => resolve(normalizeHandoffRecord(req.result));
         req.onerror = () => resolve(null);
       } catch {
         resolve(null);
@@ -148,16 +197,24 @@ export async function consumeFileFromHandoff(maxAgeMs = 60_000): Promise<File | 
     await deleteRecord(db);
 
     if (!record || Date.now() - record.createdAt > maxAgeMs) {
-      return null;
+      return [];
     }
 
-    return new File([record.blob], record.name, {
-      type: record.type,
-      lastModified: record.lastModified,
-    });
+    return record.files.map(
+      (entry) =>
+        new File([entry.blob], entry.name, {
+          type: entry.type,
+          lastModified: entry.lastModified,
+        }),
+    );
   } catch {
-    return null;
+    return [];
   } finally {
     db?.close();
   }
+}
+
+export async function consumeFileFromHandoff(maxAgeMs = 60_000): Promise<File | null> {
+  const files = await consumeFilesFromHandoff(maxAgeMs);
+  return files[0] ?? null;
 }

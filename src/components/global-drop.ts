@@ -1,7 +1,26 @@
 import { createDropzoneIcon } from './icons.ts';
+import { showToast } from './toast.ts';
+
+export function selectSingleDroppedFile(
+  files: File[],
+  toolName: string,
+  kindLabel: string,
+): File | null {
+  const first = files[0];
+  if (!first) return null;
+  if (files.length > 1) {
+    const extraCount = files.length - 1;
+    const noun = extraCount === 1 ? 'file' : 'files';
+    showToast(
+      `${toolName} opens one ${kindLabel} at a time. Opened ${first.name} and skipped ${extraCount} other ${noun}.`,
+    );
+  }
+  return first;
+}
 
 export interface GlobalFileDropOptions {
-  onDrop: (file: File) => void;
+  onDrop?: (file: File) => void;
+  onDropFiles?: (files: File[]) => void;
   onDragChange?: (active: boolean) => void;
   label?: string;
 }
@@ -13,7 +32,7 @@ function isFileDrag(event: DragEvent): boolean {
 }
 
 export function mountGlobalFileDrop(options: GlobalFileDropOptions): () => void {
-  const { onDrop, onDragChange, label = 'Drop anywhere to open file' } = options;
+  const { onDrop, onDropFiles, onDragChange, label = 'Drop anywhere to open file' } = options;
 
   const overlay = document.createElement('div');
   overlay.setAttribute('data-global-drop-overlay', '');
@@ -80,12 +99,16 @@ export function mountGlobalFileDrop(options: GlobalFileDropOptions): () => void 
   };
 
   const handleDrop = (event: DragEvent): void => {
-    const file = event.dataTransfer?.files?.[0];
-    if (!file && !isFileDrag(event)) return;
+    const fileList = event.dataTransfer?.files;
+    const files = fileList ? Array.from(fileList) : [];
+    const firstFile = files[0];
+    if (files.length === 0 && !isFileDrag(event)) return;
     event.preventDefault();
     resetDrag();
-    if (file) {
-      onDrop(file);
+    if (files.length > 0 && onDropFiles) {
+      onDropFiles(files);
+    } else if (firstFile && onDrop) {
+      onDrop(firstFile);
     }
   };
 

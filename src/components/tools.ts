@@ -70,7 +70,7 @@ export const TOOLS: readonly ToolDefinition[] = [
     category: 'pdf',
     description: 'Combine multiple PDF documents into one ordered file.',
     formats: 'PDF',
-    href: null,
+    href: '/merge-pdf',
     icon: () => createMergeIcon({ size: 24 }),
   },
   {
@@ -79,7 +79,7 @@ export const TOOLS: readonly ToolDefinition[] = [
     category: 'pdf',
     description: 'Extract page ranges or split individual pages into a ZIP.',
     formats: 'PDF',
-    href: null,
+    href: '/split-pdf',
     icon: () => createSplitIcon({ size: 24 }),
   },
   {
@@ -88,7 +88,7 @@ export const TOOLS: readonly ToolDefinition[] = [
     category: 'pdf',
     description: 'Rearrange, rotate, or delete pages with pointer or keyboard.',
     formats: 'PDF',
-    href: null,
+    href: '/reorder-pdf',
     icon: () => createReorderIcon({ size: 24 }),
   },
   {
@@ -97,7 +97,7 @@ export const TOOLS: readonly ToolDefinition[] = [
     category: 'pdf',
     description: 'Export PDF pages as PNG or JPEG images in a ZIP.',
     formats: 'PDF',
-    href: null,
+    href: '/pdf-to-images',
     icon: () => createPdfToImagesIcon({ size: 24 }),
   },
   {
@@ -106,7 +106,7 @@ export const TOOLS: readonly ToolDefinition[] = [
     category: 'pdf',
     description: 'Combine JPG, PNG, or WebP images into a single PDF.',
     formats: 'JPG, PNG, WebP',
-    href: null,
+    href: '/images-to-pdf',
     icon: () => createImagesToPdfIcon({ size: 24 }),
   },
   {
@@ -147,17 +147,42 @@ export const TOOLS: readonly ToolDefinition[] = [
   },
 ];
 
-export function getToolsForFileKind(kind: DroppedFileKind): readonly ToolDefinition[] {
+export function getToolsForFileKind(
+  kind: DroppedFileKind,
+  fileCount = 1,
+): readonly ToolDefinition[] {
   if (kind === 'image') {
+    if (fileCount > 1) {
+      return TOOLS.filter((tool) => tool.id === 'images-to-pdf');
+    }
     return TOOLS.filter((tool) => tool.category === 'image' || tool.id === 'images-to-pdf');
   }
   if (kind === 'pdf') {
+    if (fileCount > 1) {
+      return TOOLS.filter((tool) => tool.id === 'merge-pdf');
+    }
     return TOOLS.filter((tool) => tool.category === 'pdf' && tool.id !== 'images-to-pdf');
   }
   if (kind === 'html') {
     return TOOLS.filter((tool) => tool.id === 'html-to-markdown');
   }
   return TOOLS.filter((tool) => tool.category === 'markdown' && tool.id !== 'html-to-markdown');
+}
+
+const START_OVER_LABELS: Readonly<Record<string, { label: string; plural: boolean }>> = {
+  'crop-image': { label: 'Crop new file', plural: false },
+  'resize-image': { label: 'Resize new file', plural: false },
+  'convert-image': { label: 'Convert new file', plural: false },
+  'compress-image': { label: 'Compress new file', plural: false },
+  'merge-pdf': { label: 'Merge new files', plural: true },
+  'split-pdf': { label: 'Split new file', plural: false },
+  'reorder-pdf': { label: 'Reorder new file', plural: false },
+  'pdf-to-images': { label: 'Export new file', plural: false },
+  'images-to-pdf': { label: 'Combine new files', plural: true },
+};
+
+export function getStartOverNewFileLabel(toolId: string): { label: string; plural: boolean } {
+  return START_OVER_LABELS[toolId] ?? { label: 'Open new file', plural: false };
 }
 
 export function renderToolRow(tool: ToolDefinition, compact = false): HTMLElement {
