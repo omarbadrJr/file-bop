@@ -115,7 +115,7 @@ export const TOOLS: readonly ToolDefinition[] = [
     category: 'markdown',
     description: 'Convert Markdown documents into a clean PDF locally.',
     formats: 'MD',
-    href: null,
+    href: '/markdown-to-pdf',
     icon: () => createMarkdownToPdfIcon({ size: 24 }),
   },
   {
@@ -124,7 +124,7 @@ export const TOOLS: readonly ToolDefinition[] = [
     category: 'markdown',
     description: 'Export clean semantic HTML from Markdown files.',
     formats: 'MD',
-    href: null,
+    href: '/markdown-to-html',
     icon: () => createMarkdownToHtmlIcon({ size: 24 }),
   },
   {
@@ -133,7 +133,7 @@ export const TOOLS: readonly ToolDefinition[] = [
     category: 'markdown',
     description: 'Write Markdown with live preview and local .md download.',
     formats: 'MD',
-    href: null,
+    href: '/markdown-editor',
     icon: () => createMarkdownEditorIcon({ size: 24 }),
   },
   {
@@ -142,7 +142,7 @@ export const TOOLS: readonly ToolDefinition[] = [
     category: 'markdown',
     description: 'Convert HTML files back into clean Markdown.',
     formats: 'HTML',
-    href: null,
+    href: '/html-to-markdown',
     icon: () => createHtmlToMarkdownIcon({ size: 24 }),
   },
 ];
@@ -179,6 +179,9 @@ const START_OVER_LABELS: Readonly<Record<string, { label: string; plural: boolea
   'reorder-pdf': { label: 'Reorder new file', plural: false },
   'pdf-to-images': { label: 'Export new file', plural: false },
   'images-to-pdf': { label: 'Combine new files', plural: true },
+  'markdown-to-pdf': { label: 'Convert new file', plural: false },
+  'markdown-to-html': { label: 'Convert new file', plural: false },
+  'html-to-markdown': { label: 'Convert new file', plural: false },
 };
 
 export function getStartOverNewFileLabel(toolId: string): { label: string; plural: boolean } {

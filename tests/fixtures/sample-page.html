@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Untrusted HTML Sample</title>
+    <script>window.__xss = 'html-head-script';</script>
+  </head>
+  <body>
+    <h1>Project Overview</h1>
+    <p>Paragraph with <strong>bold</strong>, <em>italic</em>, <del>struck</del>, and <code>inlineCode()</code>.</p>
+    <script>window.__xss = 'html-body-script';</script>
+    <img src="x" onerror="window.__xss='html-onerror'" alt="Unsafe Image" />
+    <a href="javascript:window.__xss='html-js-href'">Bad link</a>
+    <a href="https://example.com/docs">Safe docs</a>
+    <ul>
+      <li>First bullet</li>
+      <li>Second bullet</li>
+    </ul>
+    <pre><code class="language-ts">const x = 42;
+console.log(x);</code></pre>
+    <table>
+      <thead>
+        <tr><th>Name</th><th>Role</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Alice</td><td>Author</td></tr>
+        <tr><td>Bob</td><td>Reviewer</td></tr>
+      </tbody>
+    </table>
+  </body>
+</html>

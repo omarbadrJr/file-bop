@@ -465,3 +465,13 @@ export function createExtractIcon(options?: IconOptions): SVGSVGElement {
     options,
   );
 }
+
+export function createCopyIcon(options?: IconOptions): SVGSVGElement {
+  return createSvg(
+    [
+      { tag: 'rect', attrs: { x: '7', y: '7', width: '9.5', height: '9.5', rx: '1.5' } },
+      { tag: 'path', attrs: { d: 'M13 7V5a1.5 1.5 0 0 0-1.5-1.5H5A1.5 1.5 0 0 0 3.5 5v6.5A1.5 1.5 0 0 0 5 13h2' } },
+    ],
+    options,
+  );
+}

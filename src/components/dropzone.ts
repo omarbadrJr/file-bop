@@ -89,7 +89,7 @@ function getMultiFileHelperText(kind: DroppedFileKind): string {
   if (kind === 'image') {
     return 'Crop, resize, convert, and compress edit one image at a time. Remove extra files to open them.';
   }
-  return 'Markdown and HTML tools are coming soon and open one file at a time.';
+  return 'Markdown and HTML tools open one file at a time. Remove extra files to open them.';
 }
 
 export function mountHomepageDropzone(container: HTMLElement): () => void {

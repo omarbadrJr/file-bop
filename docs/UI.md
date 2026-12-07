@@ -67,7 +67,7 @@ Faces (self-hosted, already imported in `src/main.ts`): `font-display` is Bricol
 | Readouts (sizes, dimensions, %) | `font-mono text-[0.8125rem] tabular-nums` |
 
 Rules:
-- Mono is for values a user reads or compares: `1920 × 1080`, `4.2 MB → 1.3 MB`, `−68%`, `Page 3 of 12`. Never for labels, captions, domains, or decoration.
+- Mono is for values a user reads or compares (`1920 × 1080`, `4.2 MB → 1.3 MB`, `−68%`, `Page 3 of 12`) and editable or read-only Markdown/HTML code/source panes (`text-[0.875rem] leading-[1.6]`). Never for labels, captions, domains, or decoration.
 - `tabular-nums` on every number that updates or sits in a column.
 - No all-caps labels, no letter-spaced eyebrows, no single word set apart by color or italic in a headline, no gradient text.
 - Casing: tool names are product names in Title Case (`Merge PDF`, `Compress Image`). Everything else is sentence case: headings (`Image tools`), buttons (`Choose files`, `Download ZIP`), labels.
@@ -130,6 +130,12 @@ The page has three states:
 
 ### 6.5 Info pages (`/privacy`, `/supported-formats`, `/help`)
 Reading layout: `max-w-[1120px]` shell container, `max-w-[68ch]` prose column, `h1`, intro lead, `h2` sections (`scroll-mt-20`), semantic responsive `<div class="overflow-x-auto">` tables (`scope="col"`, `border-borderSubtle`, `bg-recessed` header, `bg-surface` body), and active footer link `aria-current="page"` managed by `src/components/site-footer.ts`. Same shell as every other page.
+
+### 6.6 Markdown workbenches (`/markdown-to-pdf`, `/markdown-to-html`, `/markdown-editor`, `/html-to-markdown`)
+- **Converter tools (`/markdown-to-pdf`, `/markdown-to-html`, `/html-to-markdown`):** Empty state shows a single-file dropzone (`.md`/`.markdown` or `.html`/`.htm`) paired with a secondary `"Paste or type Markdown"` / `"Paste or type HTML"` button right below it so users can either drop a file or paste source text immediately. Working state uses the standard two-column layout (`minmax(0, 1fr)` left preview/source mat with `min-h-[60vh]` + `320px` right `bg-surface` settings panel + 2D operation animation stage); Done state swaps settings for the result card (`Download …`, optional `Copy HTML`/`Copy Markdown`, `Edit again`, `Start over`, `Use in another tool`).
+- **Live split editor (`/markdown-editor`):** Opens immediately ready to type or load a `.md` file (`max-w-[1280px]`). Includes a compact accessible formatting toolbar (`Bold`, `Italic`, `Heading`, `Link`, `Code`, `List`, `Table`, plus `Open .md`, editable `.md` filename field, `Clear` with confirm dialog, `Copy Markdown`, `Download .md`, `Export as PDF`, `Export as HTML`), paired with live `tabular-nums` word & character counters. Desktop (`≥1024px`) renders a side-by-side split pane (source `<textarea>` on the left, sanitized `.md-prose` live preview on the right) or toggleable `Split` / `Write` / `Preview` modes; mobile renders `Write` / `Preview` segmented tabs. Pressing `Tab` inside the Markdown `<textarea>` moves focus normally (never traps keyboard focus). Loading a file via picker/drop over edited text prompts a confirmation dialog first.
+- **XSS & privacy hygiene in preview:** Untrusted HTML/Markdown is always sanitized before mounting into preview panes via `DOMPurify` (`RETURN_DOM_FRAGMENT: true`, mounted via `replaceChildren()` — never `.innerHTML`). External `<img src="https://...">` tags are replaced in live previews with an explicit neutral placeholder (`External image hidden for privacy`) so previewing untrusted Markdown/HTML never initiates external network requests.
+- **Readable preview prose (`.md-prose` in `src/styles/tokens.css`):** Scoped styling using semantic `--text-primary`, `--text-muted`, `--bg-surface`, `--bg-recessed`, `--border-subtle`, `--border-strong`, `--brand-primary`, `--cat-markdown`, and `--cat-markdown-bg` tokens for headings, links, lists, GFM task checkboxes, blockquotes, tables, and inline/fenced code blocks.
 
 ---
 
@@ -199,7 +205,7 @@ Build each component once in `src/components/` and reuse it. Never restyle a com
 - Readout (mono, tabular): `4.2 MB → 1.3 MB`, plus `−68%` in `text-success` when the file got smaller. When it got larger or stayed the same, show that plainly in `text-muted` with "The output is larger than the original. Try a lower quality." Never hide it.
 - Actions: primary `Download JPG` or `Download ZIP`; secondary `Edit again`; high-contrast bordered secondary `Start over` (`border border-borderStrong bg-recessed text-ink font-semibold hover:bg-surface`, never dimmed `text-muted`).
 - Clicking `Start over` opens a native `<dialog>` choice popup (`showModal()`) asking `"What would you like to do next?"` with two clear choices: a primary `<Verb> new file(s)` action (`Crop new file`, `Resize new file`, `Convert new file`, `Compress new file`, `Merge new files`, `Split new file`, `Reorder new file`, `Export new file`, `Combine new files`) that resets the current tool to its empty dropzone, and a secondary `Go to home screen` action that navigates to `/`, plus `Cancel` / Escape to stay on the result screen.
-- **Use in another tool:** Active across the four image tools (`/crop-image`, `/resize-image`, `/convert-image`, `/compress-image`) and across single-PDF outputs on the PDF tools (`/merge-pdf`, `/split-pdf`, `/reorder-pdf`, `/images-to-pdf` → `/pdf-to-images`, etc.); clicking another matching tool stages the output `Blob` as a `File` via `stageFileForToolHandoff()` and navigates straight into that tool's working state.
+- **Use in another tool:** Active across the four image tools (`/crop-image`, `/resize-image`, `/convert-image`, `/compress-image`), across single-PDF outputs on the PDF tools (`/merge-pdf`, `/split-pdf`, `/reorder-pdf`, `/images-to-pdf` → `/pdf-to-images`, etc.), and across Markdown workflows (`/markdown-to-pdf` → PDF tools, `/markdown-to-html` → `/html-to-markdown`, `/html-to-markdown` → `/markdown-editor`, `/markdown-to-pdf`, `/markdown-to-html`, and `/markdown-editor` → `/markdown-to-pdf`, `/markdown-to-html`); clicking another matching tool stages the output `Blob` as a `File` via `stageFileForToolHandoff()` and navigates straight into that tool's working state.
 
 ### 7.8 Inline alert
 - A box with `rounded-[10px] p-3 text-sm`, the status background and status text color, a glyph, and the message.
@@ -254,6 +260,7 @@ Build each component once in `src/components/` and reuse it. Never restyle a com
   - Grip: six-dot/bar drag handle outline for reorderable file rows.
   - Plus: clean `+` stroke glyph for `Add more files`.
   - Extract: sheet with outward pull corner for extracting selected PDF pages.
+  - Copy: overlapping sheets outline for `Copy HTML` / `Copy Markdown` actions.
 
 ---
 
@@ -292,6 +299,9 @@ Approved strings. Use them exactly, and add new ones here before using them:
 | Loading labels | Merging… / Compressing… / Cropping… / Resizing… / Converting… / Splitting… / Saving PDF… / Building PDF… / Creating ZIP… / Rendering pages… / Processing… |
 | Result titles | Compressed / Cropped / Resized / Converted to {format} / Merged {count} PDFs / Split PDF / Updated PDF / Exported {count} images / Created PDF |
 | Start over choice dialog | What would you like to do next? / Crop new file / Resize new file / Convert new file / Compress new file / Merge new files / Split new file / Reorder new file / Export new file / Combine new files / Open new file / Go to home screen / Cancel |
+| Markdown workbench actions | Paste or type Markdown / Paste or type HTML / Open .md / Copy HTML / Copy Markdown / Download HTML / Download .md / Export as PDF / Export as HTML / Copied HTML to clipboard / Copied Markdown to clipboard / External image hidden for privacy |
+| Markdown result titles | Converted to PDF / Converted to HTML / Converted to Markdown |
+| Markdown PDF limitation note | PDF export uses built-in standard Latin fonts; characters outside Latin-1 were replaced so the document builds cleanly. |
 | Large PDF notice | This PDF has {count} pages. Processing runs in your browser and may take a moment. |
 | Delete pages dialog | Delete {count} pages? This can't be undone. |
 | Keep one page error | A PDF must keep at least one page. |

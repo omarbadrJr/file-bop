@@ -1,0 +1,509 @@
+from __future__ import annotations
+
+import functools
+import http.server
+import os
+import re
+import socketserver
+import tempfile
+import threading
+from pathlib import Path
+from urllib.parse import urlparse
+
+from playwright.sync_api import Browser, ConsoleMessage, Page, Request, expect, sync_playwright
+
+ROOT_DIR = Path(__file__).resolve().parent.parent.parent
+DIST_DIR = ROOT_DIR / "dist"
+HEADERS_FILE = ROOT_DIR / "public" / "_headers"
+FIXTURES = Path(__file__).resolve().parent.parent / "fixtures"
+
+MD_NOTES = FIXTURES / "sample-notes.md"
+MD_XSS = FIXTURES / "sample-xss.md"
+HTML_SAMPLE = FIXTURES / "sample-page.html"
+LANDSCAPE_PNG = FIXTURES / "sample-landscape.png"
+
+
+def parse_cloudflare_headers(path: Path) -> list[tuple[str, dict[str, str]]]:
+    rules: list[tuple[str, dict[str, str]]] = []
+    current_pattern: str | None = None
+    current_headers: dict[str, str] = {}
+
+    for raw_line in path.read_text(encoding="utf-8").splitlines():
+        line = raw_line.rstrip()
+        if not line.strip() or line.strip().startswith("#"):
+            continue
+        if not raw_line.startswith((" ", "\t")):
+            if current_pattern is not None:
+                rules.append((current_pattern, current_headers))
+            current_pattern = line.strip()
+            current_headers = {}
+        elif current_pattern is not None and ":" in line:
+            key, val = line.split(":", 1)
+            current_headers[key.strip()] = val.strip()
+
+    if current_pattern is not None:
+        rules.append((current_pattern, current_headers))
+    return rules
+
+
+def headers_for_path(req_path: str, rules: list[tuple[str, dict[str, str]]]) -> dict[str, str]:
+    merged: dict[str, str] = {}
+    for pattern, header_map in rules:
+        if pattern == "/*":
+            merged.update(header_map)
+        elif pattern.endswith("*"):
+            prefix = pattern[:-1]
+            if req_path.startswith(prefix):
+                merged.update(header_map)
+        elif req_path == pattern:
+            merged.update(header_map)
+    return merged
+
+
+class StaticPagesHandler(http.server.SimpleHTTPRequestHandler):
+    header_rules: list[tuple[str, dict[str, str]]] = []
+    extensions_map = {
+        **http.server.SimpleHTTPRequestHandler.extensions_map,
+        ".mjs": "application/javascript",
+        ".js": "application/javascript",
+        ".wasm": "application/wasm",
+        ".svg": "image/svg+xml",
+        ".woff2": "font/woff2",
+        ".json": "application/json",
+    }
+
+    def translate_path(self, path: str) -> str:
+        clean = urlparse(path).path
+        candidate = super().translate_path(clean)
+        cand_path = Path(candidate)
+        if cand_path.is_file():
+            return str(cand_path)
+        if clean != "/" and not clean.endswith("/"):
+            html_cand = DIST_DIR / f"{clean.lstrip('/')}.html"
+            if html_cand.is_file():
+                return str(html_cand)
+        return candidate
+
+    def end_headers(self) -> None:
+        req_path = urlparse(self.path).path
+        for key, value in headers_for_path(req_path, self.header_rules).items():
+            self.send_header(key, value)
+        super().end_headers()
+
+    def log_message(self, format: str, *args: object) -> None:
+        pass
+
+
+class ThreadedTCPServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
+    daemon_threads = True
+
+    def handle_error(self, request: object, client_address: object) -> None:
+        pass
+
+
+def start_dist_server() -> tuple[ThreadedTCPServer, str]:
+    StaticPagesHandler.header_rules = parse_cloudflare_headers(HEADERS_FILE)
+    handler = functools.partial(StaticPagesHandler, directory=str(DIST_DIR))
+    server = ThreadedTCPServer(("127.0.0.1", 0), handler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    host, port = server.server_address
+    return server, f"http://{host}:{port}"
+
+
+def attach_security_and_error_guards(
+    page: Page,
+    errors: list[str],
+    allow_xss_parser_csp: list[bool] | None = None,
+) -> list[bool]:
+    allow_flag = allow_xss_parser_csp if allow_xss_parser_csp is not None else [False]
+    page.add_init_script(
+        """(() => {
+          window.__cspViolations = [];
+          document.addEventListener('securitypolicyviolation', (e) => {
+            window.__cspViolations.push({
+              directive: e.violatedDirective,
+              blockedURI: e.blockedURI,
+              sourceFile: e.sourceFile || '',
+            });
+          });
+          window.__blobStats = { created: 0, revoked: 0 };
+          const origCreate = URL.createObjectURL.bind(URL);
+          const origRevoke = URL.revokeObjectURL.bind(URL);
+          URL.createObjectURL = (...args) => {
+            window.__blobStats.created += 1;
+            return origCreate(...args);
+          };
+          URL.revokeObjectURL = (url) => {
+            window.__blobStats.revoked += 1;
+            return origRevoke(url);
+          };
+        })()"""
+    )
+
+    def on_pageerror(exc: Exception) -> None:
+        errors.append(f"pageerror on {page.url}: {exc}")
+
+    def on_console(msg: ConsoleMessage) -> None:
+        if msg.type != "error":
+            return
+        if (
+            allow_flag[0]
+            and "Executing inline event handler violates the following Content Security Policy directive 'script-src 'self''"
+            in msg.text
+        ):
+            return
+        errors.append(f"console.error on {page.url}: {msg.text}")
+
+    def on_request(req: Request) -> None:
+        parsed = urlparse(req.url)
+        if parsed.scheme in ("blob", "data"):
+            return
+        if parsed.hostname not in ("127.0.0.1", "localhost"):
+            errors.append(f"Unexpected external request on {page.url}: {req.url}")
+
+    page.on("pageerror", on_pageerror)
+    page.on("console", on_console)
+    page.on("request", on_request)
+    return allow_flag
+
+
+def assert_clean_security_state(
+    page: Page, errors: list[str], allow_purify_inline_attr: bool = False
+) -> None:
+    xss_marker = page.evaluate("() => window.__xss")
+    assert xss_marker is None, f"XSS executed on {page.url}: window.__xss={xss_marker}"
+    violations = page.evaluate(
+        """() => {
+          const list = window.__cspViolations || [];
+          window.__cspViolations = [];
+          return list;
+        }"""
+    )
+    unexpected = [
+        v
+        for v in violations
+        if not (
+            allow_purify_inline_attr
+            and v.get("directive") == "script-src-attr"
+            and v.get("blockedURI") == "inline"
+            and "purify.es" in v.get("sourceFile", "")
+        )
+    ]
+    if unexpected:
+        errors.append(f"CSP violations on {page.url}: {unexpected}")
+
+
+def assert_no_horizontal_overflow(page: Page, label: str) -> None:
+    overflow = page.evaluate(
+        "() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth })"
+    )
+    assert overflow["sw"] <= overflow["cw"], f"Overflow on {label}: {overflow}"
+
+
+def verify_homepage_handoff(browser: Browser, base_url: str, errors: list[str]) -> None:
+    context = browser.new_context(viewport={"width": 1280, "height": 800})
+    page = context.new_page()
+    allow_csp_attr = attach_security_and_error_guards(page, errors)
+
+    # Drop .md on homepage and hand off to /markdown-to-pdf (clean input: zero CSP notices permitted)
+    page.goto(f"{base_url}/", wait_until="networkidle")
+    assert page.locator('[data-category-section="markdown"] a').count() == 4
+    page.locator('[data-homepage-dropzone] input[type="file"]').set_input_files(str(MD_NOTES))
+    expect(page.locator('[data-homepage-dropzone] a[href="/markdown-to-pdf"]')).to_be_visible()
+    expect(page.locator('[data-homepage-dropzone] a[href="/markdown-to-html"]')).to_be_visible()
+    expect(page.locator('[data-homepage-dropzone] a[href="/markdown-editor"]')).to_be_visible()
+
+    page.locator('[data-homepage-dropzone] a[href="/markdown-to-pdf"]').click()
+    page.wait_for_url("**/markdown-to-pdf*")
+    expect(page.locator("[data-md-pdf-preview]")).to_be_visible()
+    expect(page.locator("[data-md-pdf-preview]")).to_contain_text("Release Notes")
+    assert_clean_security_state(page, errors)
+
+    # Drop adversarial HTML fixture (.html) on homepage and hand off to /html-to-markdown
+    page.goto(f"{base_url}/", wait_until="networkidle")
+    page.locator('[data-homepage-dropzone] input[type="file"]').set_input_files(str(HTML_SAMPLE))
+    expect(page.locator('[data-homepage-dropzone] a[href="/html-to-markdown"]')).to_be_visible()
+    allow_csp_attr[0] = True
+    page.locator('[data-homepage-dropzone] a[href="/html-to-markdown"]').click()
+    page.wait_for_url("**/html-to-markdown*")
+    expect(page.locator("[data-html-md-preview]")).to_be_visible()
+    expect(page.locator("[data-html-md-preview]")).to_contain_text("Project Overview")
+    assert_clean_security_state(page, errors, allow_purify_inline_attr=True)
+
+    context.close()
+
+
+def verify_markdown_to_pdf(browser: Browser, base_url: str, errors: list[str]) -> None:
+    context = browser.new_context(viewport={"width": 1280, "height": 800}, accept_downloads=True)
+    page = context.new_page()
+    allow_csp_attr = attach_security_and_error_guards(page, errors)
+
+    page.goto(f"{base_url}/markdown-to-pdf", wait_until="networkidle")
+    expect(page.locator("[data-markdown-paste-trigger]")).to_be_visible()
+
+    # Upload XSS fixture first: must neutralize scripts/forms/unsafe links and block external img requests
+    allow_csp_attr[0] = True
+    page.locator("[data-tool-file-input]").set_input_files(str(MD_XSS))
+    preview = page.locator("[data-md-pdf-preview]")
+    expect(preview).to_be_visible()
+    expect(preview).to_contain_text("Untrusted Input Test")
+    dom_audit = page.evaluate(
+        """() => {
+          const root = document.querySelector('[data-md-pdf-preview]');
+          return {
+            scripts: root.querySelectorAll('script,iframe,svg,form,style,button').length,
+            imgs: root.querySelectorAll('img').length,
+            badLinks: Array.from(root.querySelectorAll('a')).filter(a => a.hasAttribute('href')).length,
+            blockedImgs: root.querySelectorAll('.md-blocked-img').length,
+          };
+        }"""
+    )
+    assert dom_audit["scripts"] == 0, f"Forbidden tags leaked in preview: {dom_audit}"
+    assert dom_audit["imgs"] == 0, f"External img leaked in preview: {dom_audit}"
+    assert dom_audit["badLinks"] == 0, f"Unsafe href survived in preview: {dom_audit}"
+    assert dom_audit["blockedImgs"] >= 1, f"Expected blocked image notice: {dom_audit}"
+    assert_clean_security_state(page, errors, allow_purify_inline_attr=True)
+
+    # Convert XSS payload to PDF (skips external image cleanly without crashing)
+    page.locator("[data-md-pdf-submit]").click()
+    expect(page.locator("[data-md-pdf-result]")).to_be_visible()
+    expect(page.locator('[data-md-pdf-result] [data-inline-alert="warning"]')).to_be_visible()
+    assert_clean_security_state(page, errors, allow_purify_inline_attr=True)
+
+    # Reset cleanly via Start over dialog and run normal sample-notes.md (zero CSP notices permitted)
+    allow_csp_attr[0] = False
+    page.locator("[data-result-start-over]").click()
+    page.locator("[data-start-over-new-file]").click()
+    expect(page.locator("[data-tool-dropzone]")).to_be_visible()
+
+    page.locator("[data-tool-file-input]").set_input_files(str(MD_NOTES))
+    page.locator('[data-segment-value="letter"]').click()
+    page.locator('[data-segment-value="wide"]').click()
+    page.locator('[data-segment-value="large"]').click()
+    page.locator("[data-md-pdf-title-input]").fill("FileBop Sample Notes")
+    page.locator("[data-md-pdf-submit]").click()
+    expect(page.locator("[data-md-pdf-result]")).to_be_visible()
+
+    with page.expect_download() as dl_info:
+        page.locator("[data-result-download]").click()
+    dl = dl_info.value
+    assert dl.suggested_filename == "sample-notes.pdf"
+    with tempfile.TemporaryDirectory() as tmpdir:
+        out_path = Path(tmpdir) / dl.suggested_filename
+        dl.save_as(str(out_path))
+        raw = out_path.read_bytes()
+        assert raw.startswith(b"%PDF-"), "Expected valid PDF header"
+        assert len(raw) > 1000
+
+    page.wait_for_timeout(1200)
+    blob_stats = page.evaluate("() => window.__blobStats")
+    assert blob_stats["created"] >= 1 and blob_stats["revoked"] >= blob_stats["created"], blob_stats
+
+    # Cross-tool handoff to Merge PDF
+    page.locator('[data-handoff-tool="merge-pdf"]').click()
+    page.wait_for_url("**/merge-pdf*")
+    expect(page.locator("[data-file-list]")).to_be_visible()
+    expect(page.locator("[data-file-list]")).to_contain_text("sample-notes.pdf")
+    assert_clean_security_state(page, errors)
+
+    context.close()
+
+
+def verify_markdown_to_html(browser: Browser, base_url: str, errors: list[str]) -> None:
+    context = browser.new_context(viewport={"width": 1280, "height": 800}, accept_downloads=True)
+    context.grant_permissions(["clipboard-read", "clipboard-write"])
+    page = context.new_page()
+    allow_csp_attr = attach_security_and_error_guards(page, errors)
+
+    page.goto(f"{base_url}/markdown-to-html", wait_until="networkidle")
+    page.locator("[data-markdown-paste-trigger]").click()
+    textarea = page.locator("[data-md-html-source]")
+    expect(textarea).to_be_visible()
+
+    allow_csp_attr[0] = True
+    textarea.fill(MD_XSS.read_text(encoding="utf-8"))
+
+    page.locator("[data-md-html-submit]").click()
+    expect(page.locator("[data-md-html-result]")).to_be_visible()
+    code_text = page.locator("[data-md-html-output-code]").inner_text()
+    assert code_text.startswith("<!doctype html>")
+    assert "<script" not in code_text.lower()
+    assert "onerror" not in code_text.lower()
+    assert "javascript:" not in code_text.lower()
+    assert "<iframe" not in code_text.lower()
+
+    page.locator("[data-result-copy]").click()
+    expect(page.locator("text=Copied HTML to clipboard")).to_be_visible()
+
+    with page.expect_download() as dl_info:
+        page.locator("[data-result-download]").click()
+    dl = dl_info.value
+    assert dl.suggested_filename.endswith(".html")
+
+    # Test Fragment mode + Edit again
+    page.locator("[data-result-edit-again]").click()
+    page.locator('[data-segment-value="fragment"]').click()
+    page.locator("[data-md-html-submit]").click()
+    expect(page.locator("[data-md-html-result]")).to_be_visible()
+    frag_text = page.locator("[data-md-html-output-code]").inner_text()
+    assert "<!doctype html>" not in frag_text.lower()
+    assert "Untrusted Input Test" in frag_text
+    assert_clean_security_state(page, errors, allow_purify_inline_attr=True)
+
+    # Handoff sanitized output to HTML to Markdown (clean output: zero CSP notices expected)
+    allow_csp_attr[0] = False
+    page.locator('[data-handoff-tool="html-to-markdown"]').click()
+    page.wait_for_url("**/html-to-markdown*")
+    expect(page.locator("[data-html-md-preview]")).to_be_visible()
+    expect(page.locator("[data-html-md-preview]")).to_contain_text("Untrusted Input Test")
+    assert_clean_security_state(page, errors)
+
+    context.close()
+
+
+def verify_markdown_editor(browser: Browser, base_url: str, errors: list[str]) -> None:
+    context = browser.new_context(viewport={"width": 1280, "height": 800}, accept_downloads=True)
+    page = context.new_page()
+    allow_csp_attr = attach_security_and_error_guards(page, errors)
+
+    page.goto(f"{base_url}/markdown-editor", wait_until="networkidle")
+    textarea = page.locator("[data-md-editor-input]")
+    preview = page.locator("[data-md-editor-preview]")
+    expect(textarea).to_be_visible()
+    expect(preview).to_be_visible()
+    assert_clean_security_state(page, errors)
+
+    # Keyboard rule: Tab inside Markdown textarea must advance focus out cleanly
+    textarea.focus()
+    page.keyboard.press("Tab")
+    focused_tag = page.evaluate("() => document.activeElement?.tagName")
+    assert focused_tag != "TEXTAREA", f"Tab trapped inside textarea! Focused: {focused_tag}"
+
+    # Fill XSS Markdown -> sanitized preview & stats update without executing scripts or fetching external img
+    allow_csp_attr[0] = True
+    textarea.fill(MD_XSS.read_text(encoding="utf-8"))
+    expect(preview).to_contain_text("Untrusted Input Test")
+    expect(preview.locator(".md-blocked-img")).to_have_count(2)
+    assert preview.locator("script,iframe,img,svg,form").count() == 0
+    assert "words" in page.locator("[data-md-editor-stats]").inner_text()
+    assert_clean_security_state(page, errors, allow_purify_inline_attr=True)
+
+    # Clear triggers confirm dialog -> confirm clears text
+    allow_csp_attr[0] = False
+    page.locator("[data-md-editor-clear]").click()
+    expect(page.locator("[data-confirm-dialog]")).to_be_visible()
+    page.locator("[data-dialog-confirm]").click()
+    assert textarea.input_value() == ""
+
+    # Toolbar inserts formatting cleanly & Export as PDF hands off (clean input)
+    textarea.fill("Hello")
+    textarea.focus()
+    page.locator('[data-md-fmt="heading"]').click()
+    assert textarea.input_value().startswith("## ")
+
+    with page.expect_download() as dl_info:
+        page.locator("[data-md-editor-download]").click()
+    assert dl_info.value.suggested_filename == "notes.md"
+
+    page.locator("[data-md-editor-to-pdf]").click()
+    page.wait_for_url("**/markdown-to-pdf*")
+    expect(page.locator("[data-md-pdf-preview]")).to_be_visible()
+    assert_clean_security_state(page, errors)
+    context.close()
+
+    # Mobile responsive check (375px)
+    m_ctx = browser.new_context(viewport={"width": 375, "height": 812})
+    m_page = m_ctx.new_page()
+    attach_security_and_error_guards(m_page, errors)
+    m_page.goto(f"{base_url}/markdown-editor", wait_until="networkidle")
+    assert_no_horizontal_overflow(m_page, "/markdown-editor mobile")
+    m_page.locator('[data-segment-value="preview"]').click()
+    expect(m_page.locator("[data-md-editor-preview]")).to_be_visible()
+    assert_clean_security_state(m_page, errors)
+    m_ctx.close()
+
+
+def verify_html_to_markdown(browser: Browser, base_url: str, errors: list[str]) -> None:
+    context = browser.new_context(viewport={"width": 1280, "height": 800}, accept_downloads=True)
+    page = context.new_page()
+    allow_csp_attr = attach_security_and_error_guards(page, errors)
+
+    page.goto(f"{base_url}/html-to-markdown", wait_until="networkidle")
+
+    # Wrong file type shows accessible role="alert"
+    page.locator("[data-tool-file-input]").set_input_files(str(LANDSCAPE_PNG))
+    expect(page.locator('[data-inline-alert="error"]')).to_be_visible()
+
+    # Upload untrusted HTML sample
+    allow_csp_attr[0] = True
+    page.locator("[data-tool-file-input]").set_input_files(str(HTML_SAMPLE))
+    preview = page.locator("[data-html-md-preview]")
+    expect(preview).to_be_visible()
+    expect(preview).to_contain_text("Project Overview")
+    assert preview.locator("script,img[onerror]").count() == 0
+    assert_clean_security_state(page, errors, allow_purify_inline_attr=True)
+
+    # Configure asterisk bullet & fenced code and convert
+    page.locator('[data-segment-value="*"]').click()
+    page.locator("[data-html-md-submit]").click()
+    expect(page.locator("[data-html-md-result]")).to_be_visible()
+
+    md_text = page.locator("[data-html-md-output-code]").inner_text()
+    assert "# Project Overview" in md_text
+    assert "**bold**" in md_text
+    assert "*italic*" in md_text
+    assert "~~struck~~" in md_text
+    assert "```ts" in md_text
+    assert "| Name | Role |" in md_text
+    assert "[Safe docs](https://example.com/docs)" in md_text
+    assert "javascript:" not in md_text.lower()
+    assert "<script" not in md_text.lower()
+    assert_clean_security_state(page, errors, allow_purify_inline_attr=True)
+
+    with page.expect_download() as dl_info:
+        page.locator("[data-result-download]").click()
+    assert dl_info.value.suggested_filename == "sample-page.md"
+
+    # Handoff converted Markdown into /markdown-editor (clean Markdown: zero CSP notices permitted)
+    allow_csp_attr[0] = False
+    page.locator('[data-handoff-tool="markdown-editor"]').click()
+    page.wait_for_url("**/markdown-editor*")
+    expect(page.locator("[data-md-editor-input]")).to_be_visible()
+    expect(page.locator("[data-md-editor-input]")).to_have_value(re.compile(r"# Project Overview"))
+    assert_clean_security_state(page, errors)
+
+    context.close()
+
+
+def main() -> None:
+    env_url = os.environ.get("FILEBOP_BASE_URL")
+    server = None
+    if env_url:
+        base_url = env_url.rstrip("/")
+    else:
+        server, base_url = start_dist_server()
+
+    errors: list[str] = []
+    try:
+        with sync_playwright() as p:
+            browser = p.chromium.launch(channel="chrome", headless=True)
+            try:
+                verify_homepage_handoff(browser, base_url, errors)
+                verify_markdown_to_pdf(browser, base_url, errors)
+                verify_markdown_to_html(browser, base_url, errors)
+                verify_markdown_editor(browser, base_url, errors)
+                verify_html_to_markdown(browser, base_url, errors)
+            finally:
+                browser.close()
+    finally:
+        if server is not None:
+            server.shutdown()
+            server.server_close()
+
+    assert not errors, "Markdown tools E2E errors:\n" + "\n".join(errors)
+    print("All Markdown suite E2E acceptance & XSS security tests passed.")
+
+
+if __name__ == "__main__":
+    main()
