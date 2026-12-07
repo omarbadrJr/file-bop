@@ -166,6 +166,7 @@ function mountHtmlToMarkdownApp(root: HTMLElement): void {
     leftCol.className = 'flex min-w-0 flex-col gap-4';
 
     const mat = document.createElement('section');
+    mat.setAttribute('data-html-md-mat', '');
     mat.className =
       'flex min-h-[60vh] flex-col rounded-[14px] border border-borderSubtle bg-recessed p-4 sm:p-5';
 
@@ -210,7 +211,7 @@ function mountHtmlToMarkdownApp(root: HTMLElement): void {
     if (legendEl) {
       legendEl.className = 'sr-only';
     }
-    viewSwitch.element.className = 'w-72 shrink-0 border-0 p-0 m-0';
+    viewSwitch.element.className = 'w-full max-w-[18rem] sm:w-72 shrink-0 border-0 p-0 m-0';
 
     matHeader.append(fileMeta, viewSwitch.element);
 
@@ -241,7 +242,7 @@ function mountHtmlToMarkdownApp(root: HTMLElement): void {
 
     const mdPre = document.createElement('pre');
     mdPre.className =
-      'm-0 min-h-[50vh] w-full flex-1 overflow-x-auto rounded-[10px] border border-borderSubtle bg-surface p-4 font-mono text-[0.8125rem] leading-[1.6] text-ink';
+      'm-0 min-h-[50vh] w-full flex-1 overflow-x-auto whitespace-pre-wrap break-words rounded-[10px] border border-borderSubtle bg-surface p-4 font-mono text-[0.875rem] leading-[1.6] text-ink';
     const mdCode = document.createElement('code');
     mdCode.setAttribute('data-html-md-output-code', '');
     mdPre.appendChild(mdCode);
@@ -317,8 +318,11 @@ function mountHtmlToMarkdownApp(root: HTMLElement): void {
     };
 
     const syncTabs = (announce = false): void => {
+      syncLayoutMode();
       if (activeTab === 'split') {
-        panesWrap.className = 'grid flex-1 gap-3 xl:grid-cols-2';
+        panesWrap.className = resultSlot.hidden
+          ? 'grid flex-1 gap-3 lg:grid-cols-2'
+          : 'grid flex-1 gap-3 xl:grid-cols-2';
         sourceWrap.hidden = false;
         mdWrap.hidden = false;
         previewPane.hidden = true;
@@ -348,12 +352,17 @@ function mountHtmlToMarkdownApp(root: HTMLElement): void {
     leftCol.append(mat, stageHost);
 
     const panel = document.createElement('aside');
+    panel.setAttribute('data-html-md-panel', '');
     panel.className =
       'flex flex-col gap-5 rounded-[10px] border border-borderSubtle bg-surface p-5';
 
     const errorSlot = document.createElement('div');
     const settingsBody = document.createElement('div');
     settingsBody.className = 'flex flex-col gap-5';
+    const controlsGrid = document.createElement('div');
+    controlsGrid.className = 'flex flex-col gap-5';
+    const linksActionGroup = document.createElement('div');
+    linksActionGroup.className = 'flex flex-col gap-5';
 
     const resultSlot = document.createElement('div');
     resultSlot.setAttribute('data-html-md-result', '');
@@ -426,12 +435,68 @@ function mountHtmlToMarkdownApp(root: HTMLElement): void {
     emptyHint.textContent = 'Enter HTML markup before converting to Markdown.';
 
     const actionBar = createPanelActionBar();
+    const sidebarActionBarClass = actionBar.className;
     const submitBtn = document.createElement('button');
     submitBtn.type = 'button';
     submitBtn.setAttribute('data-html-md-submit', '');
     submitBtn.className =
       'h-10 w-full cursor-pointer rounded-[10px] bg-brand px-4 text-sm font-semibold text-brandInk transition-colors hover:bg-brandHover active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50';
     submitBtn.textContent = 'Convert to Markdown';
+
+    const syncLayoutMode = (): void => {
+      const isSplitTopBar = activeTab === 'split' && resultSlot.hidden;
+      const activeEl =
+        document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      const shouldRestorePanelFocus = Boolean(activeEl && panel.contains(activeEl));
+
+      if (isSplitTopBar) {
+        grid.className = 'grid grid-cols-1 items-start gap-4';
+        if (panel.nextElementSibling !== leftCol) {
+          grid.insertBefore(panel, leftCol);
+        }
+        panel.setAttribute('data-html-md-panel-position', 'top');
+        panel.className =
+          'flex flex-col gap-3 rounded-[10px] border border-borderSubtle bg-surface p-4 sm:px-5';
+        settingsBody.className = 'flex flex-col gap-3';
+        controlsGrid.className =
+          'grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)_minmax(0,1fr)_auto] xl:items-end';
+        linksActionGroup.className =
+          'flex flex-col gap-3 sm:col-span-2 sm:flex-row sm:items-center sm:justify-between sm:border-t sm:border-borderSubtle sm:pt-3 lg:col-span-3 xl:col-span-1 xl:justify-end xl:gap-4 xl:border-t-0 xl:pt-0';
+        linksWrap.className =
+          'flex min-h-[40px] cursor-pointer items-center gap-2.5 text-sm font-medium text-ink sm:whitespace-nowrap';
+        actionBar.className = 'flex flex-col gap-1.5 sm:items-end';
+        submitBtn.className =
+          'h-10 w-full cursor-pointer rounded-[10px] bg-brand px-5 text-sm font-semibold text-brandInk transition-colors hover:bg-brandHover active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:whitespace-nowrap';
+        emptyHint.className = 'm-0 text-sm text-muted xl:text-right';
+        if (emptyHint.parentElement !== settingsBody) {
+          settingsBody.appendChild(emptyHint);
+        }
+      } else {
+        grid.className = 'grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]';
+        if (leftCol.nextElementSibling !== panel) {
+          grid.appendChild(panel);
+        }
+        panel.setAttribute('data-html-md-panel-position', 'side');
+        panel.className =
+          'flex flex-col gap-5 rounded-[10px] border border-borderSubtle bg-surface p-5';
+        settingsBody.className = 'flex flex-col gap-5';
+        controlsGrid.className = 'flex flex-col gap-5';
+        linksActionGroup.className = 'flex flex-col gap-5';
+        linksWrap.className =
+          'flex min-h-[40px] cursor-pointer items-center gap-2.5 text-sm font-medium text-ink';
+        actionBar.className = sidebarActionBarClass;
+        submitBtn.className =
+          'h-10 w-full cursor-pointer rounded-[10px] bg-brand px-4 text-sm font-semibold text-brandInk transition-colors hover:bg-brandHover active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50';
+        emptyHint.className = 'm-0 text-sm text-muted';
+        if (emptyHint.parentElement !== actionBar) {
+          actionBar.insertBefore(emptyHint, submitBtn);
+        }
+      }
+
+      if (shouldRestorePanelFocus && activeEl && document.activeElement !== activeEl) {
+        activeEl.focus({ preventScroll: true });
+      }
+    };
 
     const syncSubmitAvailability = (): void => {
       const hasContent = htmlText.trim().length > 0;
@@ -535,13 +600,14 @@ function mountHtmlToMarkdownApp(root: HTMLElement): void {
     });
 
     actionBar.append(emptyHint, submitBtn);
-    settingsBody.append(
+    linksActionGroup.append(linksWrap, actionBar);
+    controlsGrid.append(
       headingControl.element,
       bulletControl.element,
       codeControl.element,
-      linksWrap,
-      actionBar
+      linksActionGroup
     );
+    settingsBody.append(controlsGrid);
     panel.append(errorSlot, settingsBody, resultSlot, statusAnnouncement);
     grid.append(leftCol, panel);
     root.appendChild(grid);

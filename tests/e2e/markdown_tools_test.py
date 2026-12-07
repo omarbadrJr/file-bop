@@ -502,6 +502,35 @@ def verify_html_to_markdown(browser: Browser, base_url: str, errors: list[str]) 
     expect(live_md).to_contain_text("```ts")
     expect(live_md).to_contain_text("[Safe docs](https://example.com/docs)")
 
+    # Layout: in Split working view, settings panel moves above the full-width editor mat
+    panel = page.locator("[data-html-md-panel]")
+    mat = page.locator("[data-html-md-mat]")
+    source_area = page.locator("[data-html-md-source]")
+    md_pre = live_md.locator("..")
+    expect(panel).to_have_attribute("data-html-md-panel-position", "top")
+    panel_box = panel.bounding_box()
+    mat_box = mat.bounding_box()
+    src_box = source_area.bounding_box()
+    md_box = md_pre.bounding_box()
+    assert panel_box and mat_box and src_box and md_box
+    assert panel_box["y"] + panel_box["height"] <= mat_box["y"] + 2, (panel_box, mat_box)
+    assert mat_box["width"] >= 1150, mat_box
+    assert abs(src_box["y"] - md_box["y"]) < 8, (src_box, md_box)
+    assert src_box["x"] + src_box["width"] <= md_box["x"] + 2, (src_box, md_box)
+    assert src_box["width"] >= 540 and md_box["width"] >= 540, (src_box, md_box)
+    pane_scroll = page.evaluate(
+        """() => {
+          const src = document.querySelector('[data-html-md-source]');
+          const pre = document.querySelector('[data-html-md-output-code]')?.parentElement;
+          return {
+            srcOverflow: src.scrollWidth > src.clientWidth,
+            mdOverflow: pre.scrollWidth > pre.clientWidth,
+          };
+        }"""
+    )
+    assert not pane_scroll["srcOverflow"] and not pane_scroll["mdOverflow"], pane_scroll
+    assert_no_horizontal_overflow(page, "/html-to-markdown split 1280px")
+
     # Issue 5: Live formatting updates BEFORE clicking Convert to Markdown
     page.locator('[data-segment-value="setext"]').click()
     expect(live_md).to_contain_text("Project Overview\n================")
@@ -516,17 +545,37 @@ def verify_html_to_markdown(browser: Browser, base_url: str, errors: list[str]) 
     expect(live_md).not_to_contain_text("https://example.com/docs")
     expect(live_md).to_contain_text("Safe docs")
 
-    # Check HTML preview tab still sanitizes XSS cleanly
+    # Switching to Markdown tab moves settings panel back to right 320px sidebar
+    page.locator('[data-segment-value="markdown"]').click()
+    expect(panel).to_have_attribute("data-html-md-panel-position", "side")
+    panel_side_box = panel.bounding_box()
+    mat_side_box = mat.bounding_box()
+    assert panel_side_box and mat_side_box
+    assert panel_side_box["x"] >= mat_side_box["x"] + mat_side_box["width"] - 2, (
+        panel_side_box,
+        mat_side_box,
+    )
+
+    # Check HTML preview tab keeps panel in side position and sanitizes XSS cleanly
     page.locator('[data-segment-value="preview"]').click()
+    expect(panel).to_have_attribute("data-html-md-panel-position", "side")
     preview = page.locator("[data-html-md-preview]")
     expect(preview).to_be_visible()
     expect(preview).to_contain_text("Project Overview")
     assert preview.locator("script,img[onerror]").count() == 0
+    panel_preview_box = panel.bounding_box()
+    mat_preview_box = mat.bounding_box()
+    assert panel_preview_box and mat_preview_box
+    assert panel_preview_box["x"] >= mat_preview_box["x"] + mat_preview_box["width"] - 2, (
+        panel_preview_box,
+        mat_preview_box,
+    )
     assert_clean_security_state(page, errors, allow_purify_inline_attr=True)
 
-    # Restore ATX + Fenced + links (auto-switches back to Split live preview) and convert
+    # Restore ATX + Fenced + links (auto-switches back to Split live preview with top bar) and convert
     page.locator('[data-segment-value="atx"]').click()
     expect(live_md).to_be_visible()
+    expect(panel).to_have_attribute("data-html-md-panel-position", "top")
     page.locator('[data-segment-value="fenced"]').click()
     page.locator("[data-html-md-preserve-links]").check()
     expect(live_md).to_contain_text("```ts")
@@ -534,6 +583,22 @@ def verify_html_to_markdown(browser: Browser, base_url: str, errors: list[str]) 
 
     page.locator("[data-html-md-submit]").click()
     expect(page.locator("[data-html-md-result]")).to_be_visible()
+    expect(panel).to_have_attribute("data-html-md-panel-position", "side")
+    done_panel_box = panel.bounding_box()
+    done_mat_box = mat.bounding_box()
+    assert done_panel_box and done_mat_box
+    assert done_panel_box["x"] >= done_mat_box["x"] + done_mat_box["width"] - 2, (
+        done_panel_box,
+        done_mat_box,
+    )
+
+    # Edit again restores Split working view with settings above the editor; re-convert to finish
+    page.locator("[data-result-edit-again]").click()
+    expect(panel).to_have_attribute("data-html-md-panel-position", "top")
+    expect(live_md).to_be_visible()
+    page.locator("[data-html-md-submit]").click()
+    expect(page.locator("[data-html-md-result]")).to_be_visible()
+    expect(panel).to_have_attribute("data-html-md-panel-position", "side")
 
     md_text = live_md.inner_text()
     assert "# Project Overview" in md_text
@@ -560,6 +625,57 @@ def verify_html_to_markdown(browser: Browser, base_url: str, errors: list[str]) 
     assert_clean_security_state(page, errors)
 
     context.close()
+
+    # Responsive Split-view layout checks (1024px, 768px, 375px) + dark theme check
+    for vp_w, vp_h, dark_mode in [(1024, 800, False), (768, 1024, False), (375, 812, True)]:
+        r_ctx = browser.new_context(viewport={"width": vp_w, "height": vp_h})
+        r_page = r_ctx.new_page()
+        attach_security_and_error_guards(r_page, errors)
+        r_page.goto(f"{base_url}/html-to-markdown", wait_until="networkidle")
+        if dark_mode:
+            r_page.evaluate(
+                """() => {
+                  localStorage.setItem('filebop-theme', 'dark');
+                  document.documentElement.setAttribute('data-theme', 'dark');
+                }"""
+            )
+        r_page.locator("[data-markdown-paste-trigger]").click()
+        r_live = r_page.locator("[data-html-md-output-code]")
+        expect(r_live).to_be_visible()
+        r_panel = r_page.locator("[data-html-md-panel]")
+        r_mat = r_page.locator("[data-html-md-mat]")
+        expect(r_panel).to_have_attribute("data-html-md-panel-position", "top")
+        r_pbox = r_panel.bounding_box()
+        r_mbox = r_mat.bounding_box()
+        assert r_pbox and r_mbox
+        assert r_pbox["y"] + r_pbox["height"] <= r_mbox["y"] + 2, (vp_w, r_pbox, r_mbox)
+        if vp_w >= 1024:
+            r_src_box = r_page.locator("[data-html-md-source]").bounding_box()
+            r_md_box = r_live.locator("..").bounding_box()
+            assert r_src_box and r_md_box
+            assert abs(r_src_box["y"] - r_md_box["y"]) < 8, (vp_w, r_src_box, r_md_box)
+            assert r_src_box["x"] + r_src_box["width"] <= r_md_box["x"] + 2, (
+                vp_w,
+                r_src_box,
+                r_md_box,
+            )
+        r_pane_scroll = r_page.evaluate(
+            """() => {
+              const src = document.querySelector('[data-html-md-source]');
+              const pre = document.querySelector('[data-html-md-output-code]')?.parentElement;
+              return {
+                srcOverflow: src.scrollWidth > src.clientWidth,
+                mdOverflow: pre.scrollWidth > pre.clientWidth,
+              };
+            }"""
+        )
+        assert not r_pane_scroll["srcOverflow"] and not r_pane_scroll["mdOverflow"], (
+            vp_w,
+            r_pane_scroll,
+        )
+        assert_no_horizontal_overflow(r_page, f"/html-to-markdown split {vp_w}px")
+        assert_clean_security_state(r_page, errors)
+        r_ctx.close()
 
 
 def main() -> None:
