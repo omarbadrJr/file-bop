@@ -1,6 +1,6 @@
-# Vitefile — Official Technology Stack (`TECH_STACK.md`)
+# Vite-File — Official Technology Stack (`TECH_STACK.md`)
 
-> **Status:** Official baseline for Vitefile (`vitefile.omarbadr.tech`).  
+> **Status:** Official baseline for Vite-File (`vitefile.omarbadr.tech`).  
 > **Core Rule:** Vanilla TypeScript + Vite + UnoCSS + Canvas API + `pdf-lib` + PDF.js + Cloudflare Pages. Do **not** introduce React, Vue, Svelte, Preact, Astro, Next.js, or any other frontend framework.
 
 ---
@@ -43,7 +43,7 @@ Do **not** add any of the following for the MVP:
 
 - **Frontend frameworks:** React, Vue, Svelte, Preact, Solid, Angular, Astro, Next.js, Nuxt, SvelteKit.
 - **Animation / scroll libraries:** GSAP, Framer Motion, or additional scroll hijackers beyond `animejs` and `lenis` (all motion must honor `prefers-reduced-motion`).
-- **Backend / server runtimes:** Node.js/Express API, Cloudflare Workers (for Vitefile), VPS, or dedicated servers.
+- **Backend / server runtimes:** Node.js/Express API, Cloudflare Workers (for Vite-File), VPS, or dedicated servers.
 - **Databases & remote storage:** PostgreSQL, SQLite/D1, Supabase, Firebase, Cloudflare R2, KV, Queues, or AWS S3.
 - **Auth & tracking:** User accounts, login flows, OAuth, third-party analytics, or ad scripts.
 - **Third-party font CDNs:** Google Fonts or external font hosts.
@@ -71,7 +71,7 @@ Before introducing **any** new library, build tool, framework, or infrastructure
 ### Approved Additions
 
 - **`three` (and `@types/three` devDependency):**
-  1. **Why necessary:** Renders Vitefile's 10 self-hosted `.glb` 3D operation scenes (`docs/ANIMATION_SYSTEM.md`, `docs/3D_ASSETS.md`) during file processing.
+  1. **Why necessary:** Renders Vite-File's 10 self-hosted `.glb` 3D operation scenes (`docs/ANIMATION_SYSTEM.md`, `docs/3D_ASSETS.md`) during file processing.
   2. **Why Vanilla TS + Browser APIs cannot solve it cleanly:** Browsers have no native glTF 2.0 parser, PBR material/lighting pipeline, or scene-graph abstraction; writing a raw WebGL2 glTF engine by hand is disproportionate and error-prone.
   3. **Impact:** Strictly lazy-loaded via dynamic `import('three')` only on routes/operations that mount the 3D stage so the initial homepage bundle stays `≤ 500 KB` gzipped. Uses a single shared `WebGLRenderer` with explicit scene/resource disposal and automatic 2D fallback (`prefers-reduced-motion`, missing WebGL, or context loss). Self-hosted non-Draco `.glb` assets keep `public/_headers` CSP strict with zero external network requests.
 

@@ -46,7 +46,7 @@ function cleanToolRoutesPlugin(): Plugin {
   };
 
   return {
-    name: 'vitefile-clean-tool-routes',
+    name: 'vite-file-clean-tool-routes',
     configureServer(server) {
       server.middlewares.use(middleware);
     },

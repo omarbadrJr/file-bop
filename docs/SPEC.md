@@ -1,4 +1,4 @@
-# Vitefile --- Image & PDF Editor
+# Vite-File --- Image & PDF Editor
 
 ## Product and Technical Specification
 
@@ -8,13 +8,13 @@
 **Hosting:** Cloudflare Pages\
 **Processing model:** Client-side by default; user files are not
 uploaded to an application server\
-**Product name:** Vitefile
+**Product name:** Vite-File
 
 ------------------------------------------------------------------------
 
 ## 1. Product Overview
 
-Vitefile is a free, browser-based utility for common image editing and
+Vite-File is a free, browser-based utility for common image editing and
 PDF manipulation. It is intended for students and everyday users who
 need quick, straightforward file operations without installing desktop
 software or creating an account.
@@ -508,7 +508,7 @@ where possible.
 For supported client-side operations:
 
 -   User-selected file contents remain in the browser and are not
-    uploaded to Vitefile servers.
+    uploaded to Vite-File servers.
 -   No account or login is required.
 -   No server-side file history or file retention exists.
 -   No analytics or advertising trackers are included in the initial
@@ -896,7 +896,7 @@ reasons to block the core MVP:
     specification does not require ads; if introduced, it must be
     disclosed and must not receive file contents.
 
-*(Resolved: product name & brand identity locked as **Vitefile** in
+*(Resolved: product name & brand identity locked as **Vite-File** in
 `docs/BRAND.md`; official stack locked as **Vanilla TypeScript + Vite MPA +
 UnoCSS + Cloudflare Pages** (`vitefile.omarbadr.tech`) in
 `docs/TECH_STACK.md` and `docs/ARCHITECTURE.md`; multi-file exports use

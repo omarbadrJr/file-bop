@@ -76,7 +76,7 @@ export function createMoonIcon(options?: IconOptions): SVGSVGElement {
 }
 
 export function createDropzoneIcon(options?: IconOptions): SVGSVGElement {
-  // Outline of Vitefile's two-sheet stack
+  // Outline of Vite-File's two-sheet stack
   return createSvg(
     [
       {

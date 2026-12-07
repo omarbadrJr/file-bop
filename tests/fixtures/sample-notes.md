@@ -1,6 +1,6 @@
 # Release Notes
 
-Vitefile processes **images**, **PDFs**, and *Markdown* right inside your browser with `zero uploads`.
+Vite-File processes **images**, **PDFs**, and *Markdown* right inside your browser with `zero uploads`.
 
 ## Key Features
 
@@ -25,4 +25,4 @@ export function greet(name: string): string {
 | Markdown | MD to PDF | Ready |
 | HTML | HTML to MD | Ready |
 
-Learn more at [Vitefile](https://vitefile.omarbadr.tech) or jump to [Key Features](#key-features).
+Learn more at [Vite-File](https://vitefile.omarbadr.tech) or jump to [Key Features](#key-features).

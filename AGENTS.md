@@ -1,4 +1,4 @@
-# Vitefile — Agent Guidelines (`AGENTS.md`)
+# Vite-File — Agent Guidelines (`AGENTS.md`)
 
 > **RULE #1 — NEVER PUSH TO `main` (PRs ONLY INTO `dev`).**  
 > Never run `git push origin main`, never push directly to `dev`, never force-push, and never commit directly to `main`. All agent work happens on a feature branch off `dev` (`feat/...`, `fix/...`, `docs/...`), pushed to that branch, and opened as a Pull Request into `dev`. Once a feature branch is merged into `dev`, mark all assigned/linked issues for that PR as closed (`Done`) and delete the merged branch (local and remote if not already deleted). Production promotion to `main` (`vitefile.omarbadr.tech`) is strictly manual.
@@ -10,7 +10,7 @@
 
 ## 1. Project Overview & Source Docs
 
-**Vitefile** is a free, 100% client-side browser utility for image editing and PDF manipulation hosted on **Cloudflare Pages** (`vitefile.omarbadr.tech`). User files never leave the browser.
+**Vite-File** is a free, 100% client-side browser utility for image editing and PDF manipulation hosted on **Cloudflare Pages** (`vitefile.omarbadr.tech`). User files never leave the browser.
 
 Read these canonical docs before making architectural, visual, or scope decisions:
 - `docs/BRAND.md` — Visual identity, WCAG AA light/dark tokens, Logo Concept #2, typography, voice, and anti-slop guardrails.

@@ -1,6 +1,6 @@
-# Vitefile — System Architecture (`ARCHITECTURE.md`)
+# Vite-File — System Architecture (`ARCHITECTURE.md`)
 
-> **Status:** Official architectural baseline for Vitefile (`vitefile.omarbadr.tech`).  
+> **Status:** Official architectural baseline for Vite-File (`vitefile.omarbadr.tech`).  
 > **Model:** 100% client-side static web application hosted on Cloudflare Pages. Zero application backend, zero server-side file storage.
 
 ---
@@ -154,7 +154,7 @@ vite-file/
   - Output directory: `dist`
 - **Domain Routing (`omarbadr.tech` coexistence):**
   - Apex `omarbadr.tech` remains served by its existing Cloudflare Worker.
-  - `vitefile.omarbadr.tech` is attached directly as a **Custom Domain** on the Vitefile Cloudflare Pages project (proxied `CNAME` → `vitefile.pages.dev`, automatic HTTPS).
+  - `vitefile.omarbadr.tech` is attached directly as a **Custom Domain** on the `vitefile` Cloudflare Pages project (proxied `CNAME` → `vitefile.pages.dev`, automatic HTTPS).
   - Verify the apex Worker does not define a wildcard `*.omarbadr.tech/*` route that would intercept the `vitefile` subdomain.
 - **Caching:**
   - Content-hashed JS/CSS/font assets under `/assets/*`: `Cache-Control: public, max-age=31536000, immutable`.

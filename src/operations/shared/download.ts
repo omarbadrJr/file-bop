@@ -1,6 +1,6 @@
 export function sanitizeDownloadFilename(
   name: string,
-  fallback = 'vitefile-output'
+  fallback = 'vite-file-output'
 ): string {
   const cleaned = name
     .replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_')
