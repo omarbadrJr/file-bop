@@ -20,19 +20,19 @@
       width="32"
       height="40"
       rx="6"
-      fill="#4AD4A3"
+      fill="#4FD6A8"
       transform="rotate(-10 26 34)"
     />
   </g>
 
-  <!-- Upright front file sheet (Bright Cobalt) -->
+  <!-- Upright front file sheet (Cobalt Azure) -->
   <path
     d="M20 16a6 6 0 0 1 6-6h15l13 13v25a6 6 0 0 1-6 6H26a6 6 0 0 1-6-6V16Z"
-    fill="#7896FF"
+    fill="#669AFF"
   />
   <!-- Folded top-right dog-ear -->
   <path
     d="M41 10v9a4 4 0 0 0 4 4h9L41 10Z"
-    fill="#C2D1FF"
+    fill="#B8D2FF"
   />
 </svg>

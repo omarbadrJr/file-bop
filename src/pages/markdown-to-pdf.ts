@@ -83,7 +83,7 @@ const PAPER_COLOR_PRESETS: ReadonlyArray<{ label: string; value: string }> = [
   { label: 'White', value: rgbChannelsToHex(255, 255, 255) },
   { label: 'Warm', value: rgbChannelsToHex(251, 248, 241) },
   { label: 'Cream', value: rgbChannelsToHex(253, 246, 227) },
-  { label: 'Dark', value: rgbChannelsToHex(24, 27, 34) },
+  { label: 'Dark', value: rgbChannelsToHex(28, 26, 23) },
 ];
 
 function filenameStem(rawName: string | undefined): string {

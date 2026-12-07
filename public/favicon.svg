@@ -4,9 +4,9 @@
     .fb-fold  { fill: #8CA3FF; }
     .fb-back  { fill: #4AD4A3; }
     @media (prefers-color-scheme: dark) {
-      .fb-front { fill: #7896FF; }
-      .fb-fold  { fill: #C2D1FF; }
-      .fb-back  { fill: #4AD4A3; }
+      .fb-front { fill: #669AFF; }
+      .fb-fold  { fill: #B8D2FF; }
+      .fb-back  { fill: #4FD6A8; }
     }
   </style>
   <defs>

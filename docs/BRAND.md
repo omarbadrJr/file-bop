@@ -38,7 +38,7 @@ Lead with the concrete differentiator: **instant, private, local browser process
   - Back sheet rotated `-8deg` (tilted playfully); front sheet upright (`0deg`) with subtle horizontal content lines or a crisp fold corner.
 - **Color Pairings:**
   - **Primary Mark (Light Mode):** Front sheet in **Cobalt Ink** (`#2248E6`), back sheet in **Mint Sticker** (`#4AD4A3`) or **Marigold Sticker** (`#F7B93E`) with a crisp ground knockout.
-  - **Primary Mark (Dark Mode):** Front sheet in **Bright Cobalt** (`#7896FF`), back sheet in **Mint** (`#4AD4A3`).
+  - **Primary Mark (Dark Mode):** Front sheet in **Cobalt Azure** (`#669AFF`), folded corner in `#B8D2FF`, back sheet in **Jade Mint** (`#4FD6A8`).
   - **Monochrome Mark:** Single-color `currentColor` using stroke/knockout overlap for high-contrast contexts and favicons.
 - **Wordmark:** `FileBop` set in **Bricolage Grotesque** (Weight `700`, tight `-0.025em` tracking), never split into two clashing colors or styled with a gradient text fill.
 - **Minimum Size & Clearspace:** Never render the mark smaller than `16px × 16px`; maintain clearspace equal to `25%` of the mark's width on all sides.
@@ -80,32 +80,35 @@ All text and icon tokens are mathematically verified to pass **WCAG 2.1 AA (≥ 
 | **Decorative Mint** | `--sticker-mint` | `#4AD4A3` | `9.49:1` w/ `#151821` | Logo back-sheet, dark-ink pill stickers only |
 | **Decorative Marigold** | `--sticker-marigold` | `#F7B93E` | `10.10:1` w/ `#151821` | Highlight stickers with `#151821` ink only |
 
-### Dark Mode Tokens (`[data-theme="dark"]` / `prefers-color-scheme: dark`)
+### Dark Mode Tokens (`[data-theme="dark"]` / `prefers-color-scheme: dark`) — Warm Inkstone Studio
 
 | Role | Token | Hex | Verified Contrast | Usage |
 |---|---|---|---|---|
-| **Ground** | `--bg-ground` | `#111318` | — | Page background (deep carbon slate) |
-| **Surface** | `--bg-surface` | `#181B22` | — | Tool cards, dropzones, dialogs |
-| **Recessed** | `--bg-recessed` | `#21252F` | — | Canvas mats, toolbar wells |
-| **Border Subtle** | `--border-subtle` | `#2A2F3B` | — | Card outlines, dividers |
-| **Border Strong** | `--border-strong` | `#3D4454` | — | Inputs, dashed dropzone border |
-| **Ink Primary** | `--text-primary` | `#F3F4F6` | `16.88:1` on ground | Headings, body copy |
-| **Ink Muted** | `--text-muted` | `#9BA3B4` | `7.34:1` on ground · `6.80:1` on surface | Secondary copy, metadata |
-| **Brand Primary** | `--brand-primary` | `#7896FF` | `6.73:1` on ground · `6.98:1` w/ `#0B0E17` | Primary buttons (dark `#0B0E17` label), links, focus rings |
-| **Brand Primary Hover** | `--brand-primary-hover` | `#93ACFF` | — | Hover state |
-| **Brand Soft Bg** | `--brand-soft` | `#1A2340` | — | Active dropzone highlight |
-| **PDF Accent** | `--cat-pdf` | `#FF8577` | `7.28:1` on surface | PDF category text/icons |
-| **PDF Soft Bg** | `--cat-pdf-bg` | `#331B1A` | — | PDF badge tint |
-| **Image Accent** | `--cat-image` | `#4AD4A3` | `9.22:1` on surface | Image category text/icons |
-| **Image Soft Bg** | `--cat-image-bg` | `#102B22` | — | Image badge tint |
-| **Markdown Accent** | `--cat-markdown` | `#FBBF3E` | `10.36:1` on surface | Markdown category text/icons |
-| **Markdown Soft Bg** | `--cat-markdown-bg` | `#2E220A` | — | Markdown badge tint |
-| **Success** | `--status-success` | `#4AD4A3` | `9.22:1` on surface | Completion states |
-| **Success Soft Bg** | `--status-success-bg` | `#102B22` | — | Success banners |
-| **Warning** | `--status-warning` | `#FBBF3E` | `10.36:1` on surface | Warnings |
-| **Warning Soft Bg** | `--status-warning-bg` | `#2E220A` | — | Warning banners |
-| **Error / Destructive** | `--status-error` | `#F87171` | `6.23:1` on surface | Destructive actions & errors |
-| **Error Soft Bg** | `--status-error-bg` | `#301315` | — | Error banners |
+| **Ground** | `--bg-ground` | `#141311` | — | Page background (warm charcoal inkstone matching light paper) |
+| **Surface** | `--bg-surface` | `#1C1A17` | — | Tool cards, dropzones, dialogs, active track thumb |
+| **Recessed** | `--bg-recessed` | `#26231F` | — | Canvas mats, toolbar wells, code blocks, `<kbd>` chips |
+| **Border Subtle** | `--border-subtle` | `#332F29` | — | Warm stone 1px structural dividers and card outlines |
+| **Border Strong** | `--border-strong` | `#736C61` | `3.58:1` on ground · `3.35:1` on surface · `3.01:1` on recessed | Inputs, dashed dropzone border, secondary button borders (WCAG 1.4.11) |
+| **Ink Primary** | `--text-primary` | `#F4F1EA` | `16.46:1` on ground · `15.39:1` on surface · `13.87:1` on recessed | Headings, body copy, active labels |
+| **Ink Muted** | `--text-muted` | `#B5AEA2` | `8.44:1` on ground · `7.89:1` on surface · `7.11:1` on recessed | Secondary copy, helper text, metadata |
+| **Brand Primary** | `--brand-primary` | `#669AFF` | `6.75:1` on ground · `6.31:1` on surface · `5.68:1` on recessed · `6.96:1` w/ `#100F0D` | Primary buttons, links, active states, focus rings |
+| **Brand Primary Hover** | `--brand-primary-hover` | `#85AFFF` | `8.73:1` w/ `#100F0D` | Primary button hover state |
+| **Brand Primary Ink** | `--brand-primary-ink` | `#100F0D` | `6.96:1` on `#669AFF` · `8.73:1` on `#85AFFF` | High-contrast label inside dark primary buttons and scroll ribbon |
+| **Brand Soft Bg** | `--brand-soft` | `#192438` | `5.65:1` w/ `#669AFF` · `13.78:1` w/ `#F4F1EA` | Active dropzone highlight, text selection, selected state tint |
+| **PDF Accent** | `--cat-pdf` | `#FF8373` | `7.73:1` on ground · `7.23:1` on surface · `6.73:1` on tint | PDF category text/icons (warm vermilion-coral) |
+| **PDF Soft Bg** | `--cat-pdf-bg` | `#331A16` | — | PDF badge / icon container tint |
+| **Image Accent** | `--cat-image` | `#4FD6A8` | `10.18:1` on ground · `9.52:1` on surface · `8.26:1` on tint | Image category text/icons (jade-mint) |
+| **Image Soft Bg** | `--cat-image-bg` | `#122B22` | — | Image badge / icon container tint |
+| **Markdown Accent** | `--cat-markdown` | `#F2B94B` | `10.45:1` on ground · `9.77:1` on surface · `8.66:1` on tint | Markdown category text/icons (warm golden ochre) |
+| **Markdown Soft Bg** | `--cat-markdown-bg` | `#2E2310` | — | Markdown badge / icon container tint |
+| **Success** | `--status-success` | `#4FD6A8` | `9.52:1` on surface · `8.26:1` on tint | Completion states and compression savings |
+| **Success Soft Bg** | `--status-success-bg` | `#122B22` | — | Success banners |
+| **Warning** | `--status-warning` | `#F2B94B` | `9.77:1` on surface · `8.66:1` on tint | Caution callouts |
+| **Warning Soft Bg** | `--status-warning-bg` | `#2E2310` | — | Warning banners |
+| **Error / Destructive** | `--status-error` | `#FF7A70` | `7.31:1` on ground · `6.84:1` on surface · `6.42:1` on tint | Destructive actions & errors |
+| **Error Soft Bg** | `--status-error-bg` | `#341816` | — | Error banners |
+| **Decorative Mint** | `--sticker-mint` | `#38B289` | `7.20:1` w/ `#100F0D` | Calibrated solid studio-board mint for dark dropzone back sheet |
+| **Decorative Marigold** | `--sticker-marigold` | `#DBA032` | `8.29:1` w/ `#100F0D` | Calibrated solid studio-board ochre for dark dropzone back sheet and hero swoosh |
 
 ---
 
@@ -158,7 +161,7 @@ FileBop is an **Operate-first** utility: the tool workspace and dropzone are the
 2. **Local-First Dropzone:** Dashed `2px` border (`--border-strong`) transitioning to solid `--brand-primary` with `--brand-soft` tint on drag-over; keyboard-activatable `<button>` / `<label>` with explicit accepted formats and a quiet privacy line (`"Processed on your device. Never uploaded."`).
 3. **Tool Cards (Directory):** Clean flat cards (`--bg-surface`, `1px solid --border-subtle`) with category-tinted icon badge (`--cat-pdf-bg` or `--cat-image-bg`), direct verb title (`Merge PDF`, `Compress Image`), and a 1-line description.
 4. **Buttons:**
-   - **Primary:** `--brand-primary` fill, high-contrast ink (`#FFFFFF` light / `#0B0E17` dark), `40px` min height, visible `2px` `:focus-visible` outline with `2px` offset.
+   - **Primary:** `--brand-primary` fill, high-contrast ink (`#FFFFFF` light / `#100F0D` dark), `40px` min height, visible `2px` `:focus-visible` outline with `2px` offset.
    - **Secondary:** `--bg-surface` fill, `1px solid --border-strong`, `--text-primary` ink.
    - **Destructive:** `--status-error` fill or outline for irreversible clear/remove actions.
 

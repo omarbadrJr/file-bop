@@ -29,7 +29,7 @@ export class CompressionScene extends BaseScene implements ProgressTarget {
     this.cameraShake = new CameraShake(this.camera.position, new THREE.Vector3(0, 0, 0));
 
     this.character = new FileCharacter({
-      accentColor: theme === 'dark' ? 0x7896ff : 0x2248e6,
+      accentColor: theme === 'dark' ? 0x669aff : 0x2248e6,
       baseScale: 1,
       showFace: true,
     });
@@ -38,7 +38,7 @@ export class CompressionScene extends BaseScene implements ProgressTarget {
     // Subtle soft ground shadow disc for depth grounding
     const shadowGeo = new THREE.CircleGeometry(1.15, 32);
     const shadowMat = new THREE.MeshBasicMaterial({
-      color: theme === 'dark' ? 0x080a10 : 0x16171f,
+      color: theme === 'dark' ? 0x0c0b09 : 0x16171f,
       transparent: true,
       opacity: theme === 'dark' ? 0.32 : 0.1,
     });
