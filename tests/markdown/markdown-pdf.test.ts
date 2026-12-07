@@ -95,7 +95,7 @@ test('renderPdfBlocksToPdf applies custom outputFilename, metadata title, and li
   const tokens = await lexMarkdownTokens(md);
   const blocks = markdownTokensToPdfBlocks(tokens);
 
-  for (const bg of ['#FDF6E3', '#111318']) {
+  for (const bg of ['#FDF6E3', '#141311']) {
     const result = await renderPdfBlocksToPdf(
       blocks,
       {

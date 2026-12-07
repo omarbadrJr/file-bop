@@ -431,9 +431,9 @@ def verify_responsive_and_themes(browser: Browser, errors: list[str]) -> None:
         assert_no_horizontal_overflow(page, "/reorder-pdf working")
 
         page.locator('[aria-label="Dark theme"]').click()
-        assert page.evaluate("() => document.documentElement.getAttribute('data-theme')") == "dark"
+        expect(page.locator("html")).to_have_attribute("data-theme", "dark")
         page.locator('[aria-label="Light theme"]').click()
-        assert page.evaluate("() => document.documentElement.getAttribute('data-theme')") == "light"
+        expect(page.locator("html")).to_have_attribute("data-theme", "light")
 
         context.close()
 

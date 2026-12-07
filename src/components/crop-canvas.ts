@@ -195,7 +195,7 @@ export function mountCropCanvas(
       const sw = (currentCrop.width / bounds.width) * targetCanvasW;
       const sh = (currentCrop.height / bounds.height) * targetCanvasH;
 
-      ctx.fillStyle = 'rgba(17, 19, 24, 0.56)';
+      ctx.fillStyle = 'rgba(20, 19, 17, 0.58)';
       // Top band
       if (sy > 0) {
         ctx.fillRect(0, 0, targetCanvasW, sy);

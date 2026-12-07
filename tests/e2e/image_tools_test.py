@@ -438,9 +438,9 @@ def verify_responsive_theme_and_reduced_motion(
         assert_no_horizontal_overflow(page, "/crop-image working")
 
         page.locator('[aria-label="Dark theme"]').click()
-        assert page.evaluate("() => document.documentElement.getAttribute('data-theme')") == "dark"
+        expect(page.locator("html")).to_have_attribute("data-theme", "dark")
         page.locator('[aria-label="Light theme"]').click()
-        assert page.evaluate("() => document.documentElement.getAttribute('data-theme')") == "light"
+        expect(page.locator("html")).to_have_attribute("data-theme", "light")
 
         context.close()
 

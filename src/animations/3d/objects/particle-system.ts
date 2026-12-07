@@ -14,7 +14,7 @@ const BRAND_PARTICLE_COLORS = [
   0x2248e6, // Cobalt
   0x4ad4a3, // Mint
   0xf7b93e, // Marigold
-  0x7896ff, // Light Cobalt
+  0x669aff, // Cobalt Azure (Dark)
 ] as const;
 
 export class ParticleSystem {

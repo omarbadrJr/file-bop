@@ -518,7 +518,45 @@ def verify_accessibility_and_wcag(
                 }
             )
 
-    # 4. Theme radio arrow-key navigation + dialog aria-labelledby/describedby + progressbar ARIA
+    # 4. Warm Inkstone dark mode palette, sliding thumb transform, rapid toggling, and reduced-motion check
+    page.goto(f"{base_url}/", wait_until="networkidle")
+    thumb = page.locator("[data-theme-thumb]")
+    expect(thumb).to_be_visible()
+
+    page.locator('[aria-label="System theme"]').click()
+    page.wait_for_timeout(250)
+    assert page.evaluate("() => getComputedStyle(document.querySelector('[data-theme-thumb]')).transform") == "matrix(1, 0, 0, 1, 0, 0)"
+
+    page.locator('[aria-label="Dark theme"]').click()
+    page.wait_for_timeout(300)
+    assert page.evaluate("() => getComputedStyle(document.documentElement).backgroundColor") == "rgb(20, 19, 17)"
+    assert page.evaluate("() => getComputedStyle(document.querySelector('[data-homepage-dropzone] .dropzone-surface')).backgroundColor") == "rgb(28, 26, 23)"
+    assert page.evaluate("() => getComputedStyle(document.querySelector('[data-theme-thumb]')).transform") == "matrix(1, 0, 0, 1, 68, 0)"
+
+    page.locator('[aria-label="Light theme"]').click()
+    page.wait_for_timeout(300)
+    assert page.evaluate("() => getComputedStyle(document.documentElement).backgroundColor") == "rgb(251, 251, 249)"
+    assert page.evaluate("() => getComputedStyle(document.querySelector('[data-theme-thumb]')).transform") == "matrix(1, 0, 0, 1, 34, 0)"
+
+    # Rapid pointer toggling must produce zero console/CSP errors or uncaught rejections
+    for label in ("Dark theme", "Light theme", "Dark theme"):
+        page.locator(f'[aria-label="{label}"]').click()
+    page.wait_for_timeout(320)
+    expect(page.locator("html")).to_have_attribute("data-theme", "dark")
+    assert_csp_clean(page, errors)
+
+    rm_theme_ctx = browser.new_context(
+        viewport={"width": 1280, "height": 800}, reduced_motion="reduce"
+    )
+    rm_theme_page = rm_theme_ctx.new_page()
+    attach_privacy_and_error_guards(rm_theme_page, errors, ("sample-",))
+    rm_theme_page.goto(f"{base_url}/", wait_until="networkidle")
+    rm_theme_page.locator('[aria-label="Dark theme"]').click()
+    expect(rm_theme_page.locator("html")).to_have_attribute("data-theme", "dark")
+    expect(rm_theme_page.locator("html")).to_have_css("background-color", "rgb(20, 19, 17)")
+    rm_theme_ctx.close()
+
+    # 5. Theme radio arrow-key navigation + dialog aria-labelledby/describedby + progressbar ARIA
     page.goto(f"{base_url}/compress-image", wait_until="networkidle")
     light_btn = page.locator('[aria-label="Light theme"]')
     light_btn.click()
