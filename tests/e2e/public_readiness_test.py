@@ -38,6 +38,10 @@ ALL_ROUTES = (
     "/reorder-pdf",
     "/pdf-to-images",
     "/images-to-pdf",
+    "/markdown-to-pdf",
+    "/markdown-to-html",
+    "/markdown-editor",
+    "/html-to-markdown",
     "/privacy",
     "/supported-formats",
     "/help",
@@ -446,9 +450,10 @@ def verify_accessibility_and_wcag(
         # 1. Single h1, valid heading hierarchy, img alt, icon-only button labels
         a11y_check = page.evaluate(
             """() => {
-              const h1s = Array.from(document.querySelectorAll('h1'));
+              const isUserPreview = (el) => Boolean(el.closest('.md-prose'));
+              const h1s = Array.from(document.querySelectorAll('h1')).filter(h => !isUserPreview(h));
               const headings = Array.from(document.querySelectorAll('h1, h2, h3, h4, h5, h6'))
-                .filter(h => getComputedStyle(h).display !== 'none' && !h.closest('[hidden]'))
+                .filter(h => !isUserPreview(h) && getComputedStyle(h).display !== 'none' && !h.closest('[hidden]'))
                 .map(h => Number(h.tagName.slice(1)));
               const skipped = [];
               for (let i = 1; i < headings.length; i++) {
@@ -484,7 +489,16 @@ def verify_accessibility_and_wcag(
         assert active_id == "main", f"{route}: activating skip link focused #{active_id}, expected #main"
 
     # 3. WCAG AA contrast across homepage, tools, and info pages in Light & Dark modes
-    contrast_routes = ("/", "/compress-image", "/merge-pdf", "/privacy", "/supported-formats", "/help")
+    contrast_routes = (
+        "/",
+        "/compress-image",
+        "/merge-pdf",
+        "/markdown-to-pdf",
+        "/markdown-editor",
+        "/privacy",
+        "/supported-formats",
+        "/help",
+    )
     for route in contrast_routes:
         page.goto(f"{base_url}{route}", wait_until="networkidle")
         for theme, aria_label in (("light", "Light theme"), ("dark", "Dark theme")):
