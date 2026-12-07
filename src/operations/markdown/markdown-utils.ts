@@ -44,7 +44,7 @@ export function validateMarkdownFile(file: File): FileValidationResult {
   if (!typeCheck.ok) {
     return {
       ok: false,
-      message: `FileBop expected a Markdown file (.md, .markdown). ${typeCheck.message}`,
+      message: `Vitefile expected a Markdown file (.md, .markdown). ${typeCheck.message}`,
     };
   }
   return validateFileSize(file, MAX_MARKDOWN_BYTES);
@@ -55,7 +55,7 @@ export function validateHtmlFile(file: File): FileValidationResult {
   if (!typeCheck.ok) {
     return {
       ok: false,
-      message: `FileBop expected an HTML file (.html, .htm). ${typeCheck.message}`,
+      message: `Vitefile expected an HTML file (.html, .htm). ${typeCheck.message}`,
     };
   }
   return validateFileSize(file, MAX_MARKDOWN_BYTES);

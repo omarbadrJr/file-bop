@@ -5,10 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#FBFBF9" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#141311" media="(prefers-color-scheme: dark)" />
-    <title>Supported Formats &amp; Limitations — FileBop</title>
+    <title>Supported Formats &amp; Limitations — Vitefile</title>
     <meta
       name="description"
-      content="Honest reference of supported image, PDF, and Markdown/HTML formats, browser Canvas limits, and unsupported file types in FileBop."
+      content="Honest reference of supported image, PDF, and Markdown/HTML formats, browser Canvas limits, and unsupported file types in Vitefile."
     />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=3" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=3" />
@@ -30,14 +30,14 @@
         <a
           href="/"
           class="flex items-center gap-2.5 text-ink no-underline"
-          aria-label="FileBop home"
+          aria-label="Vitefile home"
         >
           <img src="/favicon.svg?v=3" alt="" width="28" height="28" class="block shrink-0" />
           <span
             translate="no"
             class="font-display text-[1.25rem] font-bold tracking-[-0.025em]"
           >
-            FileBop
+            Vitefile
           </span>
         </a>
 
@@ -72,7 +72,7 @@
             Supported formats and limitations
           </h1>
           <p class="mt-3 text-base leading-[1.55] text-muted">
-            Because FileBop runs locally inside your browser without server-side conversion, format support and file-size ceilings follow what your browser and device memory can decode safely.
+            Because Vitefile runs locally inside your browser without server-side conversion, format support and file-size ceilings follow what your browser and device memory can decode safely.
           </p>
         </header>
 
@@ -177,7 +177,7 @@
 
           <ul class="list-disc space-y-2 pl-5 text-base leading-[1.55] text-ink">
             <li>
-              <strong>Password-protected PDFs:</strong> FileBop never attempts password bypass. Remove the password in your PDF viewer before opening the file here.
+              <strong>Password-protected PDFs:</strong> Vitefile never attempts password bypass. Remove the password in your PDF viewer before opening the file here.
             </li>
             <li>
               <strong>PDF file size:</strong> Structural rewriting with pdf-lib is not a general PDF compressor and does not promise smaller output PDFs.
@@ -246,7 +246,7 @@
           </h2>
           <ul class="list-disc space-y-2 pl-5 text-base leading-[1.55] text-ink">
             <li>
-              <strong>Canvas pixel-area ceiling (~16.7&nbsp;MP):</strong> Mobile Safari and constrained browsers can produce blank outputs if a canvas exceeds roughly 16.7&nbsp;million pixels. FileBop checks output dimensions first and asks you to resize below the safe ceiling.
+              <strong>Canvas pixel-area ceiling (~16.7&nbsp;MP):</strong> Mobile Safari and constrained browsers can produce blank outputs if a canvas exceeds roughly 16.7&nbsp;million pixels. Vitefile checks output dimensions first and asks you to resize below the safe ceiling.
             </li>
             <li>
               <strong>EXIF orientation and stripping:</strong> Portrait phone photos decode upright using EXIF orientation, and Canvas export strips embedded EXIF tags by default.
@@ -265,7 +265,7 @@
             Supported browsers
           </h2>
           <p class="text-base leading-[1.55] text-ink">
-            FileBop targets current stable desktop versions of Chrome, Edge, Firefox, and Safari, plus mobile Safari on iOS and Chrome on Android. When WebGL is unavailable or reduced motion is enabled in your operating system settings, FileBop skips the optional 3D stage and uses clean 2D progress feedback automatically.
+            Vitefile targets current stable desktop versions of Chrome, Edge, Firefox, and Safari, plus mobile Safari on iOS and Chrome on Android. When WebGL is unavailable or reduced motion is enabled in your operating system settings, Vitefile skips the optional 3D stage and uses clean 2D progress feedback automatically.
           </p>
         </section>
       </article>

@@ -47,8 +47,12 @@ test('markdownTokensToPdfBlocks + renderPdfBlocksToPdf produces valid selectable
   assert.equal(result.blob.type, 'application/pdf');
   assert.ok(result.pageCount >= 1);
 
-  const parsed = await PDFDocument.load(new Uint8Array(await result.blob.arrayBuffer()));
+  const parsed = await PDFDocument.load(new Uint8Array(await result.blob.arrayBuffer()), {
+    updateMetadata: false,
+  });
   assert.equal(parsed.getPageCount(), result.pageCount);
+  assert.equal(parsed.getCreator(), 'Vitefile');
+  assert.equal(parsed.getProducer(), 'Vitefile (vitefile.omarbadr.tech)');
   assert.equal(Math.round(parsed.getPage(0).getWidth()), 595);
 });
 
@@ -85,7 +89,9 @@ test('renderPdfBlocksToPdf paginates long documents across Letter pages cleanly 
   assert.ok(result.substitutedGlyphCount >= 65);
   assert.equal(result.skippedExternalImageCount, 1);
 
-  const parsed = await PDFDocument.load(new Uint8Array(await result.blob.arrayBuffer()));
+  const parsed = await PDFDocument.load(new Uint8Array(await result.blob.arrayBuffer()), {
+    updateMetadata: false,
+  });
   assert.equal(parsed.getPageCount(), result.pageCount);
   assert.equal(Math.round(parsed.getPage(0).getWidth()), 612);
 });
@@ -114,7 +120,9 @@ test('renderPdfBlocksToPdf applies custom outputFilename, metadata title, and li
 
     assert.equal(result.filename, 'Quarterly Summary.pdf');
     assert.ok(result.blob.size > 800);
-    const parsed = await PDFDocument.load(new Uint8Array(await result.blob.arrayBuffer()));
+    const parsed = await PDFDocument.load(new Uint8Array(await result.blob.arrayBuffer()), {
+    updateMetadata: false,
+  });
     assert.equal(parsed.getTitle(), 'Quarterly Summary');
     assert.equal(parsed.getPageCount(), 1);
   }

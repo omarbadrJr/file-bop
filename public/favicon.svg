@@ -1,17 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="FileBop">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="Vitefile">
   <style>
-    .fb-front { fill: #2248E6; }
-    .fb-fold  { fill: #8CA3FF; }
-    .fb-back  { fill: #4AD4A3; }
+    .vf-front { fill: #2248E6; }
+    .vf-fold  { fill: #8CA3FF; }
+    .vf-back  { fill: #4AD4A3; }
     @media (prefers-color-scheme: dark) {
-      .fb-front { fill: #669AFF; }
-      .fb-fold  { fill: #B8D2FF; }
-      .fb-back  { fill: #4FD6A8; }
+      .vf-front { fill: #669AFF; }
+      .vf-fold  { fill: #B8D2FF; }
+      .vf-back  { fill: #4FD6A8; }
     }
   </style>
   <defs>
     <!-- True transparent knockout so the gap works on any tab or surface color -->
-    <mask id="fb-knockout">
+    <mask id="vf-knockout">
       <rect width="64" height="64" fill="#FFFFFF" />
       <path
         d="M20 16a6 6 0 0 1 6-6h15l13 13v25a6 6 0 0 1-6 6H26a6 6 0 0 1-6-6V16Z"
@@ -24,9 +24,9 @@
   </defs>
 
   <!-- Tilted back file sheet -->
-  <g mask="url(#fb-knockout)">
+  <g mask="url(#vf-knockout)">
     <rect
-      class="fb-back"
+      class="vf-back"
       fill="#4AD4A3"
       x="10"
       y="14"
@@ -39,13 +39,13 @@
 
   <!-- Upright front file sheet with folded corner -->
   <path
-    class="fb-front"
+    class="vf-front"
     fill="#2248E6"
     d="M20 16a6 6 0 0 1 6-6h15l13 13v25a6 6 0 0 1-6 6H26a6 6 0 0 1-6-6V16Z"
   />
   <!-- Folded top-right dog-ear -->
   <path
-    class="fb-fold"
+    class="vf-fold"
     fill="#8CA3FF"
     d="M41 10v9a4 4 0 0 0 4 4h9L41 10Z"
   />

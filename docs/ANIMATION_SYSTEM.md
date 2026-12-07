@@ -1,14 +1,14 @@
-# FileBop — 3D Operation Animation System (`docs/ANIMATION_SYSTEM.md`)
+# Vitefile — 3D Operation Animation System (`docs/ANIMATION_SYSTEM.md`)
 
 > **Status: Phases 1–3 Implemented (Core 3D Runtime, Shared Procedural Document Character, Flagship Compression Scene, and `/compress-image` Tool) — Phases 4–6 Planned**
 >
-> This document defines FileBop's 3D file-operation animation system using Three.js and Anime.js v5. Phases 1–3 (`src/operations/`, `src/animations/3d/`, and `src/components/operation-animation.ts`) are live on `/compress-image` (`CompressionScene`), while `/crop-image`, `/resize-image`, `/convert-image`, and all 5 PDF tools currently run in 2D-only mode (`force2D: true`, `hideWhenIdle: true`). Phases 4–6 scenes remain planned.
+> This document defines Vitefile's 3D file-operation animation system using Three.js and Anime.js v5. Phases 1–3 (`src/operations/`, `src/animations/3d/`, and `src/components/operation-animation.ts`) are live on `/compress-image` (`CompressionScene`), while `/crop-image`, `/resize-image`, `/convert-image`, and all 5 PDF tools currently run in 2D-only mode (`force2D: true`, `hideWhenIdle: true`). Phases 4–6 scenes remain planned.
 
 ---
 
 ## 1. Purpose & Three-System Separation
 
-FileBop's file-operation pipeline separates processing, 3D choreography, and UI hosting into three decoupled layers:
+Vitefile's file-operation pipeline separates processing, 3D choreography, and UI hosting into three decoupled layers:
 
 1. **Processing Engines (`src/operations/` — *implemented for Phase 2 image & Phase 3 PDF tools; supersedes `src/features/`*)**
    - Pure client-side TypeScript modules for image and PDF processing (`src/operations/image/`, `src/operations/pdf/`, `src/operations/shared/`).

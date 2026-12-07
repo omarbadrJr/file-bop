@@ -1,4 +1,4 @@
-# FileBop — Phase 4 Public-Product Readiness QA Report
+# Vitefile — Phase 4 Public-Product Readiness QA Report
 
 This document records the verification results for Phase 4 (`#45`, `#46`, `#47`, `#50`, `#51`, `#52`, `#53`, `#54`) executed against the production Vite MPA build (`dist/`) on branch `feat/phase-4-public-readiness`.
 
