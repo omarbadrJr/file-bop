@@ -8,7 +8,7 @@
     <title>Supported Formats &amp; Limitations — FileBop</title>
     <meta
       name="description"
-      content="Honest reference of supported image, PDF, and upcoming Markdown formats, browser Canvas limits, and unsupported file types in FileBop."
+      content="Honest reference of supported image, PDF, and Markdown/HTML formats, browser Canvas limits, and unsupported file types in FileBop."
     />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=3" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=3" />
@@ -188,13 +188,56 @@
           </ul>
         </section>
 
-        <section class="space-y-3" aria-labelledby="markdown-tools-status">
+        <section class="space-y-4" aria-labelledby="markdown-tools-status">
           <h2 id="markdown-tools-status" class="scroll-mt-20 font-display text-[1.375rem] font-semibold leading-[1.25] tracking-[-0.015em] text-ink">
             Markdown and HTML tools
           </h2>
-          <p class="text-base leading-[1.55] text-ink">
-            Markdown to PDF, Markdown to HTML, Markdown Editor, and HTML to Markdown are listed on the homepage as <strong>Coming soon</strong> and are not active yet.
-          </p>
+          <div class="overflow-x-auto rounded-[10px] border border-borderSubtle bg-surface">
+            <table class="w-full border-collapse text-left text-sm">
+              <thead class="border-b border-borderSubtle bg-recessed text-ink">
+                <tr>
+                  <th scope="col" class="px-4 py-3 font-semibold">Tool</th>
+                  <th scope="col" class="px-4 py-3 font-semibold">Input</th>
+                  <th scope="col" class="px-4 py-3 font-semibold">Output</th>
+                  <th scope="col" class="px-4 py-3 font-semibold">Notes</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-borderSubtle text-ink">
+                <tr>
+                  <td class="px-4 py-3 font-medium">Markdown to PDF</td>
+                  <td class="px-4 py-3">.md, text</td>
+                  <td class="px-4 py-3">1 PDF</td>
+                  <td class="px-4 py-3 text-muted">Sanitizes HTML first and lays out selectable vector PDF pages using built-in standard Latin fonts.</td>
+                </tr>
+                <tr>
+                  <td class="px-4 py-3 font-medium">Markdown to HTML</td>
+                  <td class="px-4 py-3">.md, text</td>
+                  <td class="px-4 py-3">.html or fragment</td>
+                  <td class="px-4 py-3 text-muted">Sanitizes rendered markup before preview or export; strips scripts, forms, and unsafe URI schemes.</td>
+                </tr>
+                <tr>
+                  <td class="px-4 py-3 font-medium">Markdown Editor</td>
+                  <td class="px-4 py-3">.md, text</td>
+                  <td class="px-4 py-3">.md (or handoff)</td>
+                  <td class="px-4 py-3 text-muted">Split-pane live sanitized preview with external image blocking and one-click PDF or HTML handoff.</td>
+                </tr>
+                <tr>
+                  <td class="px-4 py-3 font-medium">HTML to Markdown</td>
+                  <td class="px-4 py-3">.html, .htm, markup</td>
+                  <td class="px-4 py-3">.md</td>
+                  <td class="px-4 py-3 text-muted">Sanitizes untrusted HTML via DOMPurify before converting headings, lists, code blocks, and tables.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <ul class="list-disc space-y-2 pl-5 text-base leading-[1.55] text-ink">
+            <li>
+              <strong>Untrusted input &amp; privacy:</strong> Scripts, inline event handlers, styles, iframes, and dangerous URI schemes are stripped cleanly, and external images are hidden in live previews to avoid unintended requests.
+            </li>
+            <li>
+              <strong>Markdown to PDF fonts:</strong> Generated PDFs use built-in Helvetica and Courier standard Latin-1 fonts to keep downloads lightweight; characters outside WinAnsi are replaced with clean ASCII fallbacks and flagged.
+            </li>
+          </ul>
         </section>
 
         <section class="space-y-3" aria-labelledby="device-limits">

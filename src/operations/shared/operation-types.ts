@@ -12,6 +12,9 @@ export type OperationId =
   | 'pdf-rotate'
   | 'pdf-to-images'
   | 'images-to-pdf'
+  | 'markdown-to-pdf'
+  | 'markdown-to-html'
+  | 'html-to-markdown'
   | 'archive-zip';
 
 export type OperationState =
