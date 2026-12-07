@@ -1,4 +1,4 @@
-# FileBop — 3D Assets Inventory & Rules (`docs/3D_ASSETS.md`)
+# Vite-File — 3D Assets Inventory & Rules (`docs/3D_ASSETS.md`)
 
 > **Status: Phases 1–3 Implemented — all 10 GLB models live in `public/assets/models/`, `boxing-glove.glb` active in `CompressionScene` (`/compress-image`), remaining 9 assets staged for optional Phases 4–5 scenes**
 

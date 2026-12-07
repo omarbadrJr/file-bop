@@ -24,7 +24,7 @@ import {
 const FIXTURES_DIR = path.resolve(import.meta.dirname, '../fixtures');
 
 test('isSafeLinkUrl blocks javascript, vbscript, data, control chars, and protocol-relative URLs', () => {
-  assert.equal(isSafeLinkUrl('https://filebop.omarbadr.tech/docs'), true);
+  assert.equal(isSafeLinkUrl('https://vitefile.omarbadr.tech/docs'), true);
   assert.equal(isSafeLinkUrl('http://example.com'), true);
   assert.equal(isSafeLinkUrl('mailto:help@example.com'), true);
   assert.equal(isSafeLinkUrl('tel:+15551234567'), true);

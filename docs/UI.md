@@ -1,4 +1,4 @@
-# FileBop — UI Development Contract (`docs/UI.md`)
+# Vite-File — UI Development Contract (`docs/UI.md`)
 
 > **Read this file before any UI work.** That means any change to HTML, CSS, UnoCSS classes, `src/components/`, page entries, copy, icons, or motion. If what you need isn't covered here, add it here first (a new pattern, token, or string), then build it. Finish every UI task by running the checklist in §15.
 
@@ -13,7 +13,7 @@
 
 ---
 
-## 2. What FileBop's UI is
+## 2. What Vite-File's UI is
 
 - An **Operate** product. People arrive to finish one task (crop, merge, convert). The tool is the hero; marketing is one headline.
 - Visual world: paper stationery on a studio workbench. Paper-white grounds, solid ink type, flat surfaces with crisp 1px edges, and color that always means something (action, category, or status).
@@ -90,7 +90,7 @@ Rules:
 
 ### 6.1 Global shell (every page, identical markup)
 1. A skip link as the first focusable element: "Skip to content" → `#main`, visible on focus.
-2. Header: logo (`/favicon.svg`, 28px, `alt=""`) and the wordmark `FileBop` (`font-display font-bold text-[1.25rem] tracking-[-0.025em]`, `translate="no"`), linking to `/`. Then the nav links `Image tools`, `PDF tools`, and `Markdown tools`, then the theme switch (§7.10).
+2. Header: logo (`/favicon.svg`, 28px, `alt=""`) and the wordmark `Vite-File` (`font-display font-bold text-[1.25rem] tracking-[-0.025em]`, `translate="no"`), linking to `/`. Then the nav links `Image tools`, `PDF tools`, and `Markdown tools`, then the theme switch (§7.10).
 3. `<main id="main" tabindex="-1">` so activating the skip link moves keyboard focus directly into `<main>` across browsers.
 4. Footer (`data-site-footer`): single-row responsive bar (`flex-col sm:flex-row sm:items-center sm:justify-between`) with `"Files are processed in your browser and never uploaded."` on the left and a `<nav aria-label="Footer">` holding the 4 links (`Privacy` → `/privacy`, `Supported formats` → `/supported-formats`, `Help` → `/help`, `Contact` → `/help#contact`) on the right. No link columns, no newsletter, no social icons.
 5. `<head>`: `<meta name="theme-color" content="#FBFBF9" media="(prefers-color-scheme: light)">`, `<meta name="theme-color" content="#141311" media="(prefers-color-scheme: dark)">`, the favicon, a per-page `<title>` and description, and `<script src="/theme-init.js"></script>` placed before the module script. The theme script must be synchronous and external, because the CSP blocks inline scripts; that way a saved theme applies before first paint.
@@ -221,7 +221,7 @@ Build each component once in `src/components/` and reuse it. Never restyle a com
 ### 7.10 Theme switch
 - Three options, System / Light / Dark, as a radio group of compact icon buttons (monitor, sun, and moon glyphs) on a `bg-recessed border border-borderSubtle rounded-full` track with a sliding `[data-theme-thumb]` pill (`bg-surface border border-borderSubtle`) aligned in `rem` units (`translateX(calc(index * (2rem + 0.125rem)))`, `200ms var(--ease-out)`). Each option has an `aria-label` and a `title`; hover color changes are gated under `@media (hover: hover) and (pointer: fine)` and press feedback scales to `0.94`.
 - On pointer clicks (excluding keyboard activation and `prefers-reduced-motion: reduce`), the newly selected icon plays a crisp WAAPI settle (`180ms` to `220ms`, `cubic-bezier(0.23, 1, 0.32, 1)`) and, when the effective resolved light/dark theme changes, `document.startViewTransition` reveals the new theme radially from the clicked button center over `240ms` (with a `180ms` scoped `.theme-transitioning` color fallback when View Transitions are unsupported). Keyboard switching and `prefers-reduced-motion: reduce` apply the theme immediately with zero sweep.
-- The choice is saved to `localStorage['filebop-theme']` (the key already used in `src/main.ts`), and `applyTheme` dispatches a `filebop-themechange` CustomEvent (`{ detail: { mode, resolved } }`) on `document`. `public/theme-init.js` reads it synchronously and sets `data-theme` before first paint.
+- The choice is saved to `localStorage['vite-file-theme']` (with legacy fallback reads from `'vitefile-theme'` and `'filebop-theme'`), and `applyTheme` dispatches a `vite-file-themechange` CustomEvent (`{ detail: { mode, resolved } }`) on `document`. `public/theme-init.js` reads it synchronously and sets `data-theme` before first paint.
 
 ### 7.11 Operation animation stage
 - Implemented in `src/components/operation-animation.ts` as a `rounded-[10px] border border-borderSubtle bg-surface p-4` panel hosting the active operation's progress UI and optional 3D stage (currently active on `/compress-image` with the persistent 3D compression scene; `/crop-image`, `/resize-image`, `/convert-image`, and all 5 PDF tools `/merge-pdf`, `/split-pdf`, `/reorder-pdf`, `/pdf-to-images`, `/images-to-pdf` run in clean 2D-only mode with `force2D: true` and `hideWhenIdle: true` and zero 3D animations, showing real determinate page/file progress and error alerts).
@@ -269,7 +269,7 @@ Build each component once in `src/components/` and reuse it. Never restyle a com
 
 ## 9. Motion
 
-FileBop uses a modular motion system under `src/animations/` powered by `animejs` + `lenis`, paired with CSS hover/focus transitions:
+Vite-File uses a modular motion system under `src/animations/` powered by `animejs` + `lenis`, paired with CSS hover/focus transitions:
 - **Easing:** `cubic-bezier(0.22, 1, 0.36, 1)` for entrance and reveal choreography; `--ease-out: cubic-bezier(0.23, 1, 0.32, 1)` for interactive UI transitions (including the `[data-theme-thumb]` `200ms` slide, icon micro-settle `180ms` to `220ms`, and `240ms` pointer-triggered View Transition reveal); `var(--ease-crisp)` for 120ms–180ms dropzone hover, drag-over, and drop-settle transitions. No exaggerated bounce or elastic overshoot.
 - **Hero entrance (`hero-entrance.ts`):** Coordinated `animejs` timeline running once on initial load: header logo/nav settle → masked 3-line kinetic word reveal (`translateY: 115% → 0%`, accessible `aria-label` on `<h1>` with `aria-hidden` word spans) → drawable underline swoosh & SVG drafting arcs → subcopy → giant focal dropzone, magnetic Cobalt CTA, and format chips. On scroll, the 3 headline lines split horizontally in opposite directions and the dropzone back sheets fan outward (`--fan: 0 → 1`). Dropzone interactions remain active immediately.
 - **Floating studio cards & magnetic CTA (`interactions.ts`):** 4 brand-colored studio file cards in the outer hero corners (`aria-hidden="true"`, `pointer-events-none`) with spring-like entrance, independent continuous 2D wave float/rotate loops, multi-depth scroll parallax (`onScroll({ sync })`), and pointer parallax (`±12px` desktop / `±6.6px` smaller viewports) on an outer wrapper; plus a magnetic hover pull (`±10px`) on `[data-magnetic]` CTAs for mouse pointers — running on all screen sizes with scaled amplitudes on narrow viewports, disabled only under `prefers-reduced-motion`.
@@ -312,17 +312,17 @@ Approved strings. Use them exactly, and add new ones here before using them:
 | PNG lossless note | PNG export is lossless; file size may increase compared to JPEG. |
 | JPEG transparency note | JPEG doesn't support transparency. Transparent areas will use this background color. |
 | Cross-tool heading | Use in another tool |
-| Encrypted PDF | This PDF is password-protected, and FileBop can't open protected files. Remove the password in your PDF app, then try again. |
+| Encrypted PDF | This PDF is password-protected, and Vite-File can't open protected files. Remove the password in your PDF app, then try again. |
 | Unreadable file | This file couldn't be read. It may be damaged or not really a {format} file. Try exporting it again. |
 | Image too large | This image is {w} × {h} (about {mp} MP), which is more than your browser can process safely. Resize it below {limit} MP, then try again. |
-| Unsupported format | FileBop doesn't open {ext} files yet. Supported formats: JPG, PNG, WebP, PDF, MD and HTML. |
+| Unsupported format | Vite-File doesn't open {ext} files yet. Supported formats: JPG, PNG, WebP, PDF, MD and HTML. |
 | Mixed file types error | Drop files of the same type (multiple PDFs or multiple images) to open them together. |
 | Single-file multi-drop toast | {Tool} opens one {kind} at a time. Opened {name} and skipped {count} other {file/files}. |
 
 Rules:
 - Never promise "unlimited", "no limits", "any size", "lossless", "zero network requests", or that a PDF will get smaller (SPEC §2.2 and §5.3).
 - No vague superlatives (seamless, powerful, cutting-edge, best-in-class, effortless, crisp). No three-word slogans beyond the approved hero line.
-- Error messages use second person or name FileBop; never "we".
+- Error messages use second person or name Vite-File; never "we".
 - Format numbers with `Intl.NumberFormat` and file sizes with `src/utils/format-size.ts`. Never build these strings by hand.
 - Filenames and document metadata go in with `textContent` only.
 

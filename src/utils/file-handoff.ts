@@ -1,7 +1,7 @@
-const DB_NAME = 'filebop-ephemeral-handoff';
+const DB_NAME = 'vite-file-ephemeral-handoff';
 const STORE_NAME = 'handoff';
 const RECORD_KEY = 'pending';
-const SESSION_FLAG = 'filebop-handoff-ready';
+const SESSION_FLAG = 'vite-file-handoff-ready';
 
 interface HandoffFileEntry {
   blob: Blob;

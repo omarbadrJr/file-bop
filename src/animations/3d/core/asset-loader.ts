@@ -14,7 +14,7 @@ loader.register((parser) => {
   textureLoader.setWithCredentials(parser.options.withCredentials);
   textureLoader.setRequestHeader(parser.options.requestHeader);
   parser.textureLoader = textureLoader;
-  return { name: 'FILEBOP_CSP_SAFE_TEXTURE_LOADER' };
+  return { name: 'VITE_FILE_CSP_SAFE_TEXTURE_LOADER' };
 });
 const modelCache = new Map<ModelId, Promise<THREE.Group>>();
 
