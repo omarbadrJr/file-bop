@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="FileBop logo">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="Vite-File logo">
   <defs>
-    <mask id="fb-mark-knockout">
+    <mask id="vf-mark-knockout">
       <rect width="64" height="64" fill="#FFFFFF" />
       <path
         d="M20 16a6 6 0 0 1 6-6h15l13 13v25a6 6 0 0 1-6 6H26a6 6 0 0 1-6-6V16Z"
@@ -13,7 +13,7 @@
   </defs>
 
   <!-- Tilted back file sheet (Mint) -->
-  <g mask="url(#fb-mark-knockout)">
+  <g mask="url(#vf-mark-knockout)">
     <rect
       x="10"
       y="14"

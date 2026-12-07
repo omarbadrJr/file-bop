@@ -635,7 +635,7 @@ def verify_html_to_markdown(browser: Browser, base_url: str, errors: list[str]) 
         if dark_mode:
             r_page.evaluate(
                 """() => {
-                  localStorage.setItem('filebop-theme', 'dark');
+                  localStorage.setItem('vite-file-theme', 'dark');
                   document.documentElement.setAttribute('data-theme', 'dark');
                 }"""
             )
@@ -679,7 +679,11 @@ def verify_html_to_markdown(browser: Browser, base_url: str, errors: list[str]) 
 
 
 def main() -> None:
-    env_url = os.environ.get("FILEBOP_BASE_URL")
+    env_url = (
+        os.environ.get("VITE_FILE_BASE_URL")
+        or os.environ.get("VITEFILE_BASE_URL")
+        or os.environ.get("FILEBOP_BASE_URL")
+    )
     server = None
     if env_url:
         base_url = env_url.rstrip("/")

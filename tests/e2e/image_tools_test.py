@@ -6,7 +6,12 @@ from urllib.parse import urlparse
 
 from playwright.sync_api import Browser, ConsoleMessage, Page, Request, expect, sync_playwright
 
-BASE_URL = os.environ.get("FILEBOP_BASE_URL", "http://127.0.0.1:4173")
+BASE_URL = (
+    os.environ.get("VITE_FILE_BASE_URL")
+    or os.environ.get("VITEFILE_BASE_URL")
+    or os.environ.get("FILEBOP_BASE_URL")
+    or "http://127.0.0.1:4173"
+)
 FIXTURES = Path(__file__).resolve().parent.parent / "fixtures"
 
 LANDSCAPE_PNG = FIXTURES / "sample-landscape.png"

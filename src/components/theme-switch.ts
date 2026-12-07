@@ -4,7 +4,8 @@ import { createMonitorIcon, createMoonIcon, createSunIcon } from './icons.ts';
 export type ThemeMode = 'system' | 'light' | 'dark';
 export type ResolvedTheme = 'light' | 'dark';
 
-const STORAGE_KEY = 'filebop-theme';
+const STORAGE_KEY = 'vite-file-theme';
+const LEGACY_STORAGE_KEYS = ['vitefile-theme', 'filebop-theme'] as const;
 
 interface ThemeOption {
   mode: ThemeMode;
@@ -41,7 +42,13 @@ export function resolveEffectiveTheme(mode: ThemeMode): ResolvedTheme {
 
 function getSavedTheme(): ThemeMode {
   try {
-    const saved = window.localStorage.getItem(STORAGE_KEY);
+    let saved = window.localStorage.getItem(STORAGE_KEY);
+    if (!saved) {
+      for (const legacyKey of LEGACY_STORAGE_KEYS) {
+        saved = window.localStorage.getItem(legacyKey);
+        if (saved) break;
+      }
+    }
     if (saved === 'light' || saved === 'dark' || saved === 'system') {
       return saved;
     }
@@ -61,12 +68,15 @@ function applyTheme(mode: ThemeMode): void {
 
   try {
     window.localStorage.setItem(STORAGE_KEY, mode);
+    for (const legacyKey of LEGACY_STORAGE_KEYS) {
+      window.localStorage.removeItem(legacyKey);
+    }
   } catch {
     // Ignore storage errors
   }
 
   document.dispatchEvent(
-    new CustomEvent('filebop-themechange', {
+    new CustomEvent('vite-file-themechange', {
       detail: { mode, resolved: resolveEffectiveTheme(mode) },
     }),
   );
@@ -304,7 +314,7 @@ export function mountThemeSwitch(container: HTMLElement): void {
   systemMedia.addEventListener('change', () => {
     if (current === 'system') {
       document.dispatchEvent(
-        new CustomEvent('filebop-themechange', {
+        new CustomEvent('vite-file-themechange', {
           detail: { mode: current, resolved: resolveEffectiveTheme(current) },
         }),
       );

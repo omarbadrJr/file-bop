@@ -1,6 +1,6 @@
-# FileBop — System Architecture (`ARCHITECTURE.md`)
+# Vite-File — System Architecture (`ARCHITECTURE.md`)
 
-> **Status:** Official architectural baseline for FileBop (`filebop.omarbadr.tech`).  
+> **Status:** Official architectural baseline for Vite-File (`vitefile.omarbadr.tech`).  
 > **Model:** 100% client-side static web application hosted on Cloudflare Pages. Zero application backend, zero server-side file storage.
 
 ---
@@ -34,8 +34,8 @@
           │ HTTPS (Static HTML, JS, CSS, self-hosted WOFF2 & PDF.js assets)
           │
 ┌─────────┴───────────────────────────────────────────────────────────────┐
-│               Cloudflare Pages (filebop.omarbadr.tech)                  │
-│   • Built from GitHub (omarbadrJr/file-bop) via Vite                    │
+│               Cloudflare Pages (vitefile.omarbadr.tech)                 │
+│   • Built from GitHub (omarbadrJr/vite-file) via Vite                   │
 │   • Custom subdomain CNAME (independent of apex Worker on omarbadr.tech)│
 │   • Security & caching headers via public/_headers                      │
 └─────────────────────────────────────────────────────────────────────────┘
@@ -95,7 +95,7 @@ Processing logic lives in pure TypeScript modules under `src/operations/` *(plan
 ## 4. Suggested Repository Structure
 
 ```text
-file-bop/
+vite-file/
 ├── AGENTS.md                    # Agent rules (read first)
 ├── docs/
 │   ├── BRAND.md                 # Visual identity, WCAG AA tokens, typography, copy
@@ -146,16 +146,16 @@ file-bop/
 
 ## 6. Infrastructure & Deployment (Cloudflare Pages)
 
-- **Repository:** `https://github.com/omarbadrJr/file-bop`
-  - `main` → Production deployment (`https://filebop.omarbadr.tech`)
-  - `dev` → Preview deployment (`https://dev.<project>.pages.dev`)
+- **Repository:** `https://github.com/omarbadrJr/vite-file`
+  - `main` → Production deployment (`https://vitefile.omarbadr.tech`)
+  - `dev` → Preview deployment (`https://dev.vitefile.pages.dev`)
 - **Build Configuration:**
   - Build command: `npm run build` (`tsc --noEmit && vite build`)
   - Output directory: `dist`
 - **Domain Routing (`omarbadr.tech` coexistence):**
   - Apex `omarbadr.tech` remains served by its existing Cloudflare Worker.
-  - `filebop.omarbadr.tech` is attached directly as a **Custom Domain** on the FileBop Cloudflare Pages project (proxied `CNAME` → `<project>.pages.dev`, automatic HTTPS).
-  - Verify the apex Worker does not define a wildcard `*.omarbadr.tech/*` route that would intercept the `filebop` subdomain.
+  - `vitefile.omarbadr.tech` is attached directly as a **Custom Domain** on the `vitefile` Cloudflare Pages project (proxied `CNAME` → `vitefile.pages.dev`, automatic HTTPS).
+  - Verify the apex Worker does not define a wildcard `*.omarbadr.tech/*` route that would intercept the `vitefile` subdomain.
 - **Caching:**
   - Content-hashed JS/CSS/font assets under `/assets/*`: `Cache-Control: public, max-age=31536000, immutable`.
   - Unhashed static assets under `/assets/models/*` (and `/assets/pdfjs/*`) must use a separate revalidated `Cache-Control` rule or versioned filenames rather than inheriting the 1-year `immutable` header intended for Vite's content-hashed bundles.
