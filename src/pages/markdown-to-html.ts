@@ -279,6 +279,13 @@ function mountMarkdownToHtmlApp(root: HTMLElement): void {
     statusAnnouncement.className = 'sr-only';
     statusAnnouncement.setAttribute('aria-live', 'polite');
 
+    const refreshHtmlSettingPreview = (): void => {
+      latestResult = null;
+      if (activeTab === 'html') {
+        void refreshPreviewAndCode();
+      }
+    };
+
     const modeControl = createSegmentedControl<MarkdownHtmlMode>({
       legend: 'Output format',
       name: 'md-html-mode',
@@ -287,6 +294,7 @@ function mountMarkdownToHtmlApp(root: HTMLElement): void {
       onChange(next) {
         outputMode = next;
         syncStandaloneControls();
+        refreshHtmlSettingPreview();
       },
     });
 
@@ -309,6 +317,7 @@ function mountMarkdownToHtmlApp(root: HTMLElement): void {
       'h-10 rounded-[6px] border border-borderStrong bg-ground px-3 text-sm text-ink';
     titleInput.addEventListener('input', () => {
       customTitle = titleInput.value;
+      refreshHtmlSettingPreview();
     });
     titleWrap.append(titleLabel, titleInput);
 
@@ -322,6 +331,7 @@ function mountMarkdownToHtmlApp(root: HTMLElement): void {
     styleCheck.className = 'h-4 w-4 accent-brand';
     styleCheck.addEventListener('change', () => {
       includeStyles = styleCheck.checked;
+      refreshHtmlSettingPreview();
     });
     styleWrap.append(
       styleCheck,

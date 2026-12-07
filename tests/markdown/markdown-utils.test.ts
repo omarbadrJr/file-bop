@@ -8,10 +8,13 @@ import {
   computeTextStats,
   escapeHtml,
   extractDocumentTitle,
+  isDarkHexColor,
   isSafeExportImageUrl,
   isSafeLinkUrl,
   isSafePreviewImageUrl,
   isWinAnsiCodePoint,
+  normalizeHexColor,
+  parseHexColorToRgb,
   readTextFileSafely,
   sanitizeTextForWinAnsi,
   validateHtmlFile,
@@ -107,4 +110,22 @@ test('sanitizeTextForWinAnsi maps symbols cleanly and preserves Latin-1 + Window
 
   const clean = sanitizeTextForWinAnsi('Simple Latin-1: naïve — “quoted” €5');
   assert.equal(clean.substitutedCount, 0);
+});
+
+test('normalizeHexColor, parseHexColorToRgb, isDarkHexColor, and filename sanitization work accurately', () => {
+  assert.equal(normalizeHexColor(undefined), '#FFFFFF');
+  assert.equal(normalizeHexColor('bad-hex', '#fdf6e3'), '#FDF6E3');
+  assert.equal(normalizeHexColor('#abc'), '#AABBCC');
+  assert.equal(normalizeHexColor('181b22'), '#181B22');
+
+  const darkRgb = parseHexColorToRgb('#181B22');
+  assert.ok(darkRgb.r < 0.15 && darkRgb.g < 0.15 && darkRgb.b < 0.2);
+  assert.equal(isDarkHexColor('#181B22'), true);
+  assert.equal(isDarkHexColor('#FDF6E3'), false);
+  assert.equal(isDarkHexColor('#FFFFFF'), false);
+
+  assert.equal(
+    buildMarkdownOutputFilename('Quarterly/Report:2026?.md', 'document', 'pdf'),
+    'Quarterly_Report_2026_.pdf'
+  );
 });

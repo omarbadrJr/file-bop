@@ -56,6 +56,8 @@ export interface MarkdownToPdfOptions {
   margins: PdfMarginPreset;
   fontScale: PdfFontScale;
   includePageNumbers: boolean;
+  backgroundColor?: string;
+  outputFilename?: string;
   title?: string;
 }
 

@@ -1,3 +1,4 @@
+import { sanitizeDownloadFilename } from '../shared/download.ts';
 import { validateFileSize, validateFileType, type FileValidationResult } from '../shared/file-validation.ts';
 import type { TextStats } from './markdown-types.ts';
 
@@ -158,16 +159,59 @@ export function isSafeExportImageUrl(rawUrl: string): boolean {
   return true;
 }
 
+export function normalizeHexColor(
+  raw: string | undefined,
+  fallback = '#FFFFFF'
+): string {
+  const safeFallback = /^#[0-9a-fA-F]{6}$/.test(fallback.trim())
+    ? fallback.trim().toUpperCase()
+    : '#FFFFFF';
+  if (!raw) return safeFallback;
+  const trimmed = raw.trim();
+  if (/^#[0-9a-fA-F]{6}$/.test(trimmed)) {
+    return trimmed.toUpperCase();
+  }
+  if (/^[0-9a-fA-F]{6}$/.test(trimmed)) {
+    return `#${trimmed.toUpperCase()}`;
+  }
+  if (/^#[0-9a-fA-F]{3}$/.test(trimmed)) {
+    const [, r, g, b] = trimmed.toUpperCase();
+    return `#${r}${r}${g}${g}${b}${b}`;
+  }
+  return safeFallback;
+}
+
+export function parseHexColorToRgb(hex: string): {
+  r: number;
+  g: number;
+  b: number;
+} {
+  const normalized = normalizeHexColor(hex);
+  const r = Number.parseInt(normalized.slice(1, 3), 16) / 255;
+  const g = Number.parseInt(normalized.slice(3, 5), 16) / 255;
+  const b = Number.parseInt(normalized.slice(5, 7), 16) / 255;
+  return { r, g, b };
+}
+
+export function isDarkHexColor(hex: string): boolean {
+  const { r, g, b } = parseHexColorToRgb(hex);
+  const toLinear = (c: number): number =>
+    c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  const luminance =
+    0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
+  return luminance < 0.35;
+}
+
 export function buildMarkdownOutputFilename(
   sourceName: string | undefined,
   fallbackBase: string,
   ext: 'pdf' | 'html' | 'md'
 ): string {
   const raw = (sourceName ?? '').trim();
-  const base = raw
+  const stripped = raw
     ? raw.replace(/\.(md|markdown|html|htm|pdf)$/i, '').trim()
     : '';
-  const cleanBase = base || fallbackBase;
+  const cleanBase = sanitizeDownloadFilename(stripped || fallbackBase, fallbackBase);
   return `${cleanBase}.${ext}`;
 }
 

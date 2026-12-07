@@ -4,8 +4,10 @@ import '@fontsource-variable/jetbrains-mono';
 import 'virtual:uno.css';
 import '../styles/tokens.css';
 
+import type { PDFDocumentProxy } from 'pdfjs-dist';
 import { mountGlobalFileDrop, selectSingleDroppedFile } from '../components/global-drop.ts';
 import {
+  createBackgroundColorControl,
   createInlineAlert,
   createPanelActionBar,
   createSegmentedControl,
@@ -21,7 +23,6 @@ import {
 } from '../components/operation-animation.ts';
 import { mountSiteFooter } from '../components/site-footer.ts';
 import { mountThemeSwitch } from '../components/theme-switch.ts';
-import { renderMarkdownPreview } from '../operations/markdown/markdown-engine.ts';
 import { convertMarkdownToPdf } from '../operations/markdown/markdown-to-pdf.ts';
 import type {
   MarkdownToPdfInput,
@@ -32,15 +33,24 @@ import type {
   PdfPageSize,
 } from '../operations/markdown/markdown-types.ts';
 import {
+  buildMarkdownOutputFilename,
   computeTextStats,
+  normalizeHexColor,
   readTextFileSafely,
 } from '../operations/markdown/markdown-utils.ts';
+import {
+  destroyPdfJsDocument,
+  openPdfJsDocument,
+  renderPdfPageToCanvas,
+} from '../operations/pdf/pdfjs-client.ts';
 import { triggerBlobDownload } from '../operations/shared/download.ts';
 import { OperationController } from '../operations/shared/operation-controller.ts';
 import { consumeFileFromHandoff } from '../utils/file-handoff.ts';
 import { formatFileSize } from '../utils/format-size.ts';
 
-type ViewMode = 'edit' | 'preview';
+type ViewMode = 'preview' | 'edit';
+
+const MAX_INITIAL_PREVIEW_PAGES = 12;
 
 const PAGE_SIZE_OPTIONS: ReadonlyArray<{ value: PdfPageSize; label: string }> = [
   { value: 'a4', label: 'A4' },
@@ -59,6 +69,27 @@ const SCALE_OPTIONS: ReadonlyArray<{ value: PdfFontScale; label: string }> = [
   { value: 'large', label: 'Large' },
 ];
 
+const PAGE_SIZE_PT_LABELS: Readonly<Record<PdfPageSize, string>> = {
+  a4: 'A4 (595 × 842 pt)',
+  letter: 'Letter (612 × 792 pt)',
+};
+
+function rgbChannelsToHex(r: number, g: number, b: number): string {
+  const toHex = (n: number): string => n.toString(16).padStart(2, '0').toUpperCase();
+  return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+}
+
+const PAPER_COLOR_PRESETS: ReadonlyArray<{ label: string; value: string }> = [
+  { label: 'White', value: rgbChannelsToHex(255, 255, 255) },
+  { label: 'Warm', value: rgbChannelsToHex(251, 248, 241) },
+  { label: 'Cream', value: rgbChannelsToHex(253, 246, 227) },
+  { label: 'Dark', value: rgbChannelsToHex(24, 27, 34) },
+];
+
+function filenameStem(rawName: string | undefined): string {
+  return buildMarkdownOutputFilename(rawName, 'document', 'pdf').replace(/\.pdf$/i, '');
+}
+
 const themeSwitchEl = document.querySelector<HTMLElement>('[data-theme-switch]');
 if (themeSwitchEl) {
   mountThemeSwitch(themeSwitchEl);
@@ -75,30 +106,64 @@ function mountMarkdownToPdfApp(root: HTMLElement): void {
 
   let loadToken = 0;
   let previewToken = 0;
+  let previewAbort: AbortController | null = null;
+  let previewDebounceTimer: number | null = null;
   let sourceName: string | undefined;
+  let outputStem = 'document';
   let markdownText = '';
   let viewMode: ViewMode = 'preview';
   let pageSize: PdfPageSize = 'a4';
   let margins: PdfMarginPreset = 'normal';
   let fontScale: PdfFontScale = 'standard';
   let includePageNumbers = true;
-  let customTitle = '';
+  let backgroundColor = rgbChannelsToHex(255, 255, 255);
+  let showAllPreviewPages = false;
+  let previewPageCount = 0;
   let latestResult: MarkdownToPdfResult | null = null;
   let animHandle: OperationAnimationHandle | null = null;
   let dropzoneHandle: MarkdownDropzoneHandle | null = null;
+  let activePreviewDoc: PDFDocumentProxy | null = null;
+  let activePreviewCanvases: HTMLCanvasElement[] = [];
+
+  const clearPreviewCanvasesAndDoc = (): void => {
+    for (const canvas of activePreviewCanvases) {
+      canvas.width = 0;
+      canvas.height = 0;
+    }
+    activePreviewCanvases = [];
+
+    if (activePreviewDoc) {
+      const stale = activePreviewDoc;
+      activePreviewDoc = null;
+      void destroyPdfJsDocument(stale);
+    }
+  };
 
   const cleanupWorkbench = (): void => {
+    if (previewDebounceTimer !== null) {
+      window.clearTimeout(previewDebounceTimer);
+      previewDebounceTimer = null;
+    }
+    if (previewAbort) {
+      previewAbort.abort();
+      previewAbort = null;
+    }
+    clearPreviewCanvasesAndDoc();
     if (animHandle) {
       animHandle.dispose();
       animHandle = null;
     }
   };
 
+  window.addEventListener('pagehide', cleanupWorkbench);
+
   const renderEmptyState = (errorMessage?: string): void => {
     cleanupWorkbench();
     sourceName = undefined;
+    outputStem = 'document';
     markdownText = '';
-    customTitle = '';
+    showAllPreviewPages = false;
+    previewPageCount = 0;
     latestResult = null;
     controller.reset();
     root.textContent = '';
@@ -115,8 +180,10 @@ function mountMarkdownToPdfApp(root: HTMLElement): void {
       },
       onPasteMode() {
         sourceName = 'document.md';
+        outputStem = 'document';
         markdownText = '# Notes\n\nWrite or paste Markdown here, then choose **Convert to PDF**.';
         viewMode = 'edit';
+        showAllPreviewPages = false;
         latestResult = null;
         controller.reset();
         renderWorkbench(true);
@@ -134,8 +201,10 @@ function mountMarkdownToPdfApp(root: HTMLElement): void {
       if (token !== loadToken) return;
       cleanupWorkbench();
       sourceName = file.name;
+      outputStem = filenameStem(file.name);
       markdownText = content;
       viewMode = 'preview';
+      showAllPreviewPages = false;
       latestResult = null;
       controller.reset();
       renderWorkbench(false);
@@ -172,20 +241,45 @@ function mountMarkdownToPdfApp(root: HTMLElement): void {
 
     const fileLabel = document.createElement('p');
     fileLabel.className = 'm-0 truncate text-sm font-semibold text-ink';
-    fileLabel.textContent = sourceName ?? 'document.md';
-    fileLabel.title = sourceName ?? 'document.md';
 
     const statsLine = document.createElement('p');
     statsLine.className = 'm-0 font-mono text-[0.8125rem] tabular-nums text-muted';
 
-    const updateStatsLine = (): void => {
+    const updateHeaderMeta = (): void => {
+      const resolvedPdfName = buildMarkdownOutputFilename(
+        outputStem.trim() || sourceName,
+        'document',
+        'pdf'
+      );
+      fileLabel.textContent = resolvedPdfName;
+      fileLabel.title = resolvedPdfName;
+
       const stats = computeTextStats(markdownText);
       const nf = new Intl.NumberFormat('en-US');
-      statsLine.textContent = `${nf.format(stats.words)} words, ${formatFileSize(stats.bytes)}`;
+      const parts = [
+        `${nf.format(stats.words)} words`,
+        formatFileSize(stats.bytes),
+      ];
+      if (previewPageCount > 0) {
+        parts.push(
+          `${nf.format(previewPageCount)} ${previewPageCount === 1 ? 'page' : 'pages'}`
+        );
+      }
+      statsLine.textContent = parts.join(', ');
     };
-    updateStatsLine();
+    updateHeaderMeta();
 
     fileMeta.append(fileLabel, statsLine);
+
+    const headerRight = document.createElement('div');
+    headerRight.className = 'flex flex-wrap items-center gap-2';
+
+    const updatingPill = document.createElement('span');
+    updatingPill.setAttribute('data-md-pdf-preview-updating', '');
+    updatingPill.className =
+      'rounded-full border border-borderSubtle bg-surface px-2.5 py-1 text-xs font-medium text-muted';
+    updatingPill.textContent = 'Updating preview…';
+    updatingPill.hidden = true;
 
     const viewSwitch = createSegmentedControl<ViewMode>({
       legend: 'View mode',
@@ -206,7 +300,8 @@ function mountMarkdownToPdfApp(root: HTMLElement): void {
     }
     viewSwitch.element.className = 'w-44 shrink-0 border-0 p-0 m-0';
 
-    matHeader.append(fileMeta, viewSwitch.element);
+    headerRight.append(updatingPill, viewSwitch.element);
+    matHeader.append(fileMeta, headerRight);
 
     const sourceArea = document.createElement('textarea');
     sourceArea.setAttribute('data-md-pdf-source', '');
@@ -215,25 +310,207 @@ function mountMarkdownToPdfApp(root: HTMLElement): void {
     sourceArea.value = markdownText;
     sourceArea.placeholder = 'Write or paste Markdown here…';
     sourceArea.className =
-      'min-h-[50vh] w-full flex-1 resize-y rounded-[10px] border border-borderStrong bg-surface p-4 font-mono text-[0.875rem] leading-[1.6] text-ink';
+      'min-h-[54vh] w-full flex-1 resize-y rounded-[10px] border border-borderStrong bg-surface p-4 font-mono text-[0.875rem] leading-[1.6] text-ink';
 
     const previewPane = document.createElement('div');
     previewPane.setAttribute('data-md-pdf-preview', '');
-    previewPane.className =
-      'md-prose min-h-[50vh] w-full flex-1 rounded-[10px] border border-borderSubtle bg-surface p-5 sm:p-6';
+    previewPane.className = 'flex min-h-[54vh] w-full flex-1 flex-col gap-4';
 
-    const refreshPreview = async (): Promise<void> => {
+    const statusAnnouncement = document.createElement('p');
+    statusAnnouncement.className = 'sr-only';
+    statusAnnouncement.setAttribute('aria-live', 'polite');
+
+    const buildCurrentOptions = (): MarkdownToPdfOptions => ({
+      pageSize,
+      margins,
+      fontScale,
+      includePageNumbers,
+      backgroundColor,
+      outputFilename: outputStem.trim() || undefined,
+    });
+
+    const renderPaginatedPdfPreview = async (): Promise<void> => {
       const token = ++previewToken;
+      if (previewAbort) {
+        previewAbort.abort();
+      }
+      const ac = new AbortController();
+      previewAbort = ac;
+
       if (!markdownText.trim()) {
+        updatingPill.hidden = true;
+        clearPreviewCanvasesAndDoc();
+        previewPageCount = 0;
+        updateHeaderMeta();
         previewPane.textContent = '';
-        const emptyHint = document.createElement('p');
-        emptyHint.className = 'text-sm text-muted';
-        emptyHint.textContent = 'Switch to the Markdown tab to write or paste content.';
-        previewPane.appendChild(emptyHint);
+        const emptyCard = document.createElement('div');
+        emptyCard.className =
+          'rounded-[10px] border border-borderSubtle bg-surface p-5 text-sm text-muted';
+        emptyCard.textContent =
+          'Switch to the Markdown tab to write or paste content.';
+        previewPane.appendChild(emptyCard);
         return;
       }
-      await renderMarkdownPreview(markdownText, previewPane);
-      if (token !== previewToken) return;
+
+      updatingPill.hidden = false;
+
+      let nextDoc: PDFDocumentProxy | null = null;
+      const nextCanvases: HTMLCanvasElement[] = [];
+
+      try {
+        const res = await convertMarkdownToPdf(
+          {
+            markdown: markdownText,
+            sourceName,
+            options: buildCurrentOptions(),
+          },
+          {
+            signal: ac.signal,
+            reportProgress() {},
+          }
+        );
+        if (token !== previewToken || ac.signal.aborted) return;
+
+        const pdfBytes = new Uint8Array(await res.blob.arrayBuffer());
+        if (token !== previewToken || ac.signal.aborted) return;
+
+        nextDoc = await openPdfJsDocument(pdfBytes);
+        if (token !== previewToken || ac.signal.aborted) {
+          await destroyPdfJsDocument(nextDoc);
+          return;
+        }
+
+        const totalPages = nextDoc.numPages;
+        const limit = showAllPreviewPages
+          ? totalPages
+          : Math.min(MAX_INITIAL_PREVIEW_PAGES, totalPages);
+
+        const nextChildren: HTMLElement[] = [];
+
+        if (res.skippedExternalImageCount > 0 || res.substitutedGlyphCount > 0) {
+          const notes: string[] = [];
+          if (res.skippedExternalImageCount > 0) {
+            notes.push(
+              'External image links are shown as offline placeholders in PDF output.'
+            );
+          }
+          if (res.substitutedGlyphCount > 0) {
+            notes.push(
+              'PDF export uses built-in standard Latin fonts; characters outside Latin-1 were replaced.'
+            );
+          }
+          nextChildren.push(createInlineAlert(notes.join(' '), 'warning'));
+        }
+
+        const nf = new Intl.NumberFormat('en-US');
+        for (let p = 1; p <= limit; p += 1) {
+          if (token !== previewToken || ac.signal.aborted) {
+            for (const c of nextCanvases) {
+              c.width = 0;
+              c.height = 0;
+            }
+            await destroyPdfJsDocument(nextDoc);
+            return;
+          }
+
+          const rendered = await renderPdfPageToCanvas(nextDoc, p, {
+            maxEdge: 900,
+            backgroundColor,
+          });
+          if (token !== previewToken || ac.signal.aborted) {
+            rendered.canvas.width = 0;
+            rendered.canvas.height = 0;
+            for (const c of nextCanvases) {
+              c.width = 0;
+              c.height = 0;
+            }
+            await destroyPdfJsDocument(nextDoc);
+            return;
+          }
+
+          rendered.canvas.className =
+            'mx-auto block h-auto w-full max-w-[680px] rounded-[6px] border border-borderStrong';
+          nextCanvases.push(rendered.canvas);
+
+          const figure = document.createElement('figure');
+          figure.setAttribute('data-pdf-preview-page', String(p));
+          figure.className =
+            'm-0 flex flex-col gap-3 rounded-[10px] border border-borderSubtle bg-surface p-3 sm:p-4';
+
+          const caption = document.createElement('figcaption');
+          caption.className =
+            'flex flex-wrap items-center justify-between gap-2 text-xs';
+
+          const pageNumEl = document.createElement('span');
+          pageNumEl.className =
+            'font-mono text-[0.8125rem] font-medium tabular-nums text-ink';
+          pageNumEl.textContent = `Page ${nf.format(p)} of ${nf.format(totalPages)}`;
+
+          const dimsEl = document.createElement('span');
+          dimsEl.className = 'font-mono text-[0.8125rem] tabular-nums text-muted';
+          dimsEl.textContent = PAGE_SIZE_PT_LABELS[pageSize];
+
+          caption.append(pageNumEl, dimsEl);
+          figure.append(caption, rendered.canvas);
+          nextChildren.push(figure);
+        }
+
+        if (totalPages > MAX_INITIAL_PREVIEW_PAGES && !showAllPreviewPages) {
+          const expandBtn = document.createElement('button');
+          expandBtn.type = 'button';
+          expandBtn.setAttribute('data-pdf-preview-show-all', '');
+          expandBtn.className =
+            'h-10 self-center cursor-pointer rounded-[10px] border border-borderStrong bg-surface px-4 text-sm font-medium text-ink transition-colors hover:bg-recessed';
+          expandBtn.textContent = `Show all ${nf.format(totalPages)} pages`;
+          expandBtn.addEventListener('click', () => {
+            showAllPreviewPages = true;
+            void renderPaginatedPdfPreview();
+          });
+          nextChildren.push(expandBtn);
+        }
+
+        clearPreviewCanvasesAndDoc();
+        activePreviewDoc = nextDoc;
+        activePreviewCanvases = nextCanvases;
+        previewPageCount = totalPages;
+        updateHeaderMeta();
+        previewPane.replaceChildren(...nextChildren);
+        updatingPill.hidden = true;
+        statusAnnouncement.textContent = `Preview updated: ${nf.format(totalPages)} ${totalPages === 1 ? 'page' : 'pages'}.`;
+      } catch (error: unknown) {
+        if (nextDoc) {
+          await destroyPdfJsDocument(nextDoc);
+        }
+        for (const c of nextCanvases) {
+          c.width = 0;
+          c.height = 0;
+        }
+        if (token !== previewToken || ac.signal.aborted) return;
+        updatingPill.hidden = true;
+        const msg =
+          error instanceof Error && error.message
+            ? error.message
+            : "Couldn't render the live PDF preview.";
+        previewPane.replaceChildren(createInlineAlert(msg, 'error'));
+      }
+    };
+
+    const schedulePreviewRender = (delayMs = 0): void => {
+      if (previewDebounceTimer !== null) {
+        window.clearTimeout(previewDebounceTimer);
+        previewDebounceTimer = null;
+      }
+      if (viewMode !== 'preview') {
+        return;
+      }
+      if (delayMs <= 0) {
+        void renderPaginatedPdfPreview();
+        return;
+      }
+      previewDebounceTimer = window.setTimeout(() => {
+        previewDebounceTimer = null;
+        void renderPaginatedPdfPreview();
+      }, delayMs);
     };
 
     const syncPaneVisibility = (): void => {
@@ -241,7 +518,9 @@ function mountMarkdownToPdfApp(root: HTMLElement): void {
       sourceArea.hidden = !showEdit;
       previewPane.hidden = showEdit;
       if (!showEdit) {
-        void refreshPreview();
+        schedulePreviewRender(0);
+      } else {
+        updatingPill.hidden = true;
       }
     };
 
@@ -271,28 +550,54 @@ function mountMarkdownToPdfApp(root: HTMLElement): void {
     resultSlot.className = 'flex flex-col gap-3';
     resultSlot.hidden = true;
 
-    const statusAnnouncement = document.createElement('p');
-    statusAnnouncement.className = 'sr-only';
-    statusAnnouncement.setAttribute('aria-live', 'polite');
+    const filenameFieldWrap = document.createElement('div');
+    filenameFieldWrap.className = 'flex flex-col gap-1.5';
+    const filenameLabel = document.createElement('label');
+    filenameLabel.htmlFor = 'md-pdf-filename';
+    filenameLabel.className = 'text-sm font-medium text-ink';
+    filenameLabel.textContent = 'Output filename';
 
-    const titleFieldWrap = document.createElement('div');
-    titleFieldWrap.className = 'flex flex-col gap-1.5';
-    const titleLabel = document.createElement('label');
-    titleLabel.htmlFor = 'md-pdf-title';
-    titleLabel.className = 'text-sm font-medium text-ink';
-    titleLabel.textContent = 'PDF title (optional)';
-    const titleInput = document.createElement('input');
-    titleInput.id = 'md-pdf-title';
-    titleInput.type = 'text';
-    titleInput.setAttribute('data-md-pdf-title-input', '');
-    titleInput.placeholder = 'Detected from # heading or filename';
-    titleInput.value = customTitle;
-    titleInput.className =
-      'h-10 rounded-[6px] border border-borderStrong bg-ground px-3 text-sm text-ink';
-    titleInput.addEventListener('input', () => {
-      customTitle = titleInput.value;
+    const filenameRow = document.createElement('div');
+    filenameRow.className = 'flex items-center gap-1.5';
+    const filenameInput = document.createElement('input');
+    filenameInput.id = 'md-pdf-filename';
+    filenameInput.type = 'text';
+    filenameInput.setAttribute('data-md-pdf-filename-input', '');
+    filenameInput.placeholder = 'document';
+    filenameInput.value = outputStem;
+    filenameInput.className =
+      'h-10 min-w-0 flex-1 rounded-[6px] border border-borderStrong bg-ground px-3 text-sm text-ink';
+
+    const filenameExt = document.createElement('span');
+    filenameExt.className = 'font-mono text-[0.8125rem] text-muted';
+    filenameExt.textContent = '.pdf';
+
+    const filenameHelp = document.createElement('p');
+    filenameHelp.id = 'md-pdf-filename-help';
+    filenameHelp.className = 'm-0 text-sm text-muted';
+    filenameHelp.textContent =
+      'Sets the downloaded .pdf filename and PDF metadata title.';
+    filenameInput.setAttribute('aria-describedby', filenameHelp.id);
+
+    filenameInput.addEventListener('input', () => {
+      outputStem = filenameInput.value;
+      latestResult = null;
+      updateHeaderMeta();
     });
-    titleFieldWrap.append(titleLabel, titleInput);
+    filenameRow.append(filenameInput, filenameExt);
+    filenameFieldWrap.append(filenameLabel, filenameRow, filenameHelp);
+
+    const onSettingChanged = (delayMs = 0): void => {
+      latestResult = null;
+      showAllPreviewPages = false;
+      if (viewMode !== 'preview') {
+        viewMode = 'preview';
+        viewSwitch.setValue('preview');
+        sourceArea.hidden = true;
+        previewPane.hidden = false;
+      }
+      schedulePreviewRender(delayMs);
+    };
 
     const pageSizeControl = createSegmentedControl<PdfPageSize>({
       legend: 'Page size',
@@ -301,6 +606,7 @@ function mountMarkdownToPdfApp(root: HTMLElement): void {
       value: pageSize,
       onChange(next) {
         pageSize = next;
+        onSettingChanged(0);
       },
     });
 
@@ -311,6 +617,7 @@ function mountMarkdownToPdfApp(root: HTMLElement): void {
       value: margins,
       onChange(next) {
         margins = next;
+        onSettingChanged(0);
       },
     });
 
@@ -321,8 +628,61 @@ function mountMarkdownToPdfApp(root: HTMLElement): void {
       value: fontScale,
       onChange(next) {
         fontScale = next;
+        onSettingChanged(0);
       },
     });
+
+    const bgWrap = document.createElement('div');
+    bgWrap.className = 'flex flex-col gap-2.5';
+
+    const presetRow = document.createElement('div');
+    presetRow.setAttribute('data-md-pdf-bg-presets', '');
+    presetRow.className = 'flex flex-wrap items-center gap-1.5';
+
+    const presetButtons: Array<{ btn: HTMLButtonElement; value: string }> = [];
+    const syncPresetPressed = (): void => {
+      const normalized = normalizeHexColor(backgroundColor);
+      for (const item of presetButtons) {
+        const active = item.value === normalized;
+        item.btn.setAttribute('aria-pressed', String(active));
+        item.btn.className = active
+          ? 'inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[6px] border border-brand bg-brandSoft px-2.5 text-xs font-semibold text-ink'
+          : 'inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[6px] border border-borderStrong bg-ground px-2.5 text-xs font-medium text-ink transition-colors hover:bg-recessed';
+      }
+    };
+
+    const bgControl = createBackgroundColorControl({
+      id: 'md-pdf-bg-color',
+      value: backgroundColor,
+      label: 'Page background',
+      helpText: 'Adjusts PDF paper color and automatically balances text contrast.',
+      onChange(hex, commit) {
+        backgroundColor = normalizeHexColor(hex);
+        syncPresetPressed();
+        onSettingChanged(commit ? 0 : 180);
+      },
+    });
+
+    for (const preset of PAPER_COLOR_PRESETS) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.setAttribute('data-md-pdf-bg-preset', preset.value);
+      const swatch = document.createElement('span');
+      swatch.setAttribute('aria-hidden', 'true');
+      swatch.className = 'h-3 w-3 shrink-0 rounded-full border border-borderStrong';
+      swatch.style.backgroundColor = preset.value;
+      btn.append(swatch, document.createTextNode(preset.label));
+      btn.addEventListener('click', () => {
+        backgroundColor = preset.value;
+        bgControl.setValue(preset.value);
+        syncPresetPressed();
+        onSettingChanged(0);
+      });
+      presetButtons.push({ btn, value: preset.value });
+      presetRow.appendChild(btn);
+    }
+    syncPresetPressed();
+    bgWrap.append(bgControl.element, presetRow);
 
     const pageNumbersWrap = document.createElement('label');
     pageNumbersWrap.className =
@@ -334,6 +694,7 @@ function mountMarkdownToPdfApp(root: HTMLElement): void {
     pageNumbersCheck.className = 'h-4 w-4 accent-brand';
     pageNumbersCheck.addEventListener('change', () => {
       includePageNumbers = pageNumbersCheck.checked;
+      onSettingChanged(0);
     });
     pageNumbersWrap.append(
       pageNumbersCheck,
@@ -360,7 +721,9 @@ function mountMarkdownToPdfApp(root: HTMLElement): void {
 
     sourceArea.addEventListener('input', () => {
       markdownText = sourceArea.value;
-      updateStatsLine();
+      latestResult = null;
+      showAllPreviewPages = false;
+      updateHeaderMeta();
       syncSubmitAvailability();
     });
 
@@ -371,19 +734,11 @@ function mountMarkdownToPdfApp(root: HTMLElement): void {
       submitBtn.setAttribute('aria-busy', 'true');
       submitBtn.textContent = 'Building PDF…';
 
-      const options: MarkdownToPdfOptions = {
-        pageSize,
-        margins,
-        fontScale,
-        includePageNumbers,
-        title: customTitle.trim() || undefined,
-      };
-
       const res = await controller.run(
         {
           markdown: markdownText,
           sourceName,
-          options,
+          options: buildCurrentOptions(),
         },
         convertMarkdownToPdf
       );
@@ -467,7 +822,8 @@ function mountMarkdownToPdfApp(root: HTMLElement): void {
       pageSizeControl.element,
       marginControl.element,
       scaleControl.element,
-      titleFieldWrap,
+      bgWrap,
+      filenameFieldWrap,
       pageNumbersWrap,
       actionBar
     );

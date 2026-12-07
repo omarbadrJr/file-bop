@@ -89,3 +89,33 @@ test('renderPdfBlocksToPdf paginates long documents across Letter pages cleanly 
   assert.equal(parsed.getPageCount(), result.pageCount);
   assert.equal(Math.round(parsed.getPage(0).getWidth()), 612);
 });
+
+test('renderPdfBlocksToPdf applies custom outputFilename, metadata title, and light/dark paper backgroundColors cleanly', async () => {
+  const md = '# Budget Review\n\n- Revenue up\n- Costs steady\n\n`margin = 42%`';
+  const tokens = await lexMarkdownTokens(md);
+  const blocks = markdownTokensToPdfBlocks(tokens);
+
+  for (const bg of ['#FDF6E3', '#111318']) {
+    const result = await renderPdfBlocksToPdf(
+      blocks,
+      {
+        pageSize: 'a4',
+        margins: 'normal',
+        fontScale: 'standard',
+        includePageNumbers: true,
+        backgroundColor: bg,
+        outputFilename: 'Quarterly Summary',
+      },
+      createTestContext(),
+      'Budget Review',
+      'raw.md',
+      Buffer.byteLength(md)
+    );
+
+    assert.equal(result.filename, 'Quarterly Summary.pdf');
+    assert.ok(result.blob.size > 800);
+    const parsed = await PDFDocument.load(new Uint8Array(await result.blob.arrayBuffer()));
+    assert.equal(parsed.getTitle(), 'Quarterly Summary');
+    assert.equal(parsed.getPageCount(), 1);
+  }
+});

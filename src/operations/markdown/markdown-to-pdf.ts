@@ -22,6 +22,9 @@ import {
   buildMarkdownOutputFilename,
   computeTextStats,
   extractDocumentTitle,
+  isDarkHexColor,
+  normalizeHexColor,
+  parseHexColorToRgb,
   sanitizeTextForWinAnsi,
 } from './markdown-utils.ts';
 
@@ -621,16 +624,44 @@ export async function renderPdfBlocksToPdf(
   assertNotAborted(ctx.signal);
 
   const { StandardFonts, rgb } = await import('pdf-lib');
-  // PDF vector ink values (0-1 normalized rgb) for light paper output
-  const INK_PRIMARY = rgb(21 / 255, 24 / 255, 33 / 255);
-  const INK_MUTED = rgb(82 / 255, 88 / 255, 102 / 255);
-  const INK_BRAND = rgb(34 / 255, 72 / 255, 230 / 255);
-  const FILL_RECESSED = rgb(242 / 255, 241 / 255, 236 / 255);
-  const FILL_CODE_INLINE = rgb(235 / 255, 234 / 255, 229 / 255);
-  const BORDER_SUBTLE = rgb(214 / 255, 211 / 255, 201 / 255);
+  const bgHex = normalizeHexColor(options.backgroundColor);
+  const bgCoords = parseHexColorToRgb(bgHex);
+  const isDarkBg = isDarkHexColor(bgHex);
+  const blend = (base: number, target: number, amount: number): number =>
+    Math.min(1, Math.max(0, base + (target - base) * amount));
+
+  const BG_PAPER = rgb(bgCoords.r, bgCoords.g, bgCoords.b);
+  const INK_PRIMARY = isDarkBg
+    ? rgb(243 / 255, 244 / 255, 246 / 255)
+    : rgb(21 / 255, 24 / 255, 33 / 255);
+  const INK_MUTED = isDarkBg
+    ? rgb(168 / 255, 176 / 255, 192 / 255)
+    : rgb(82 / 255, 88 / 255, 102 / 255);
+  const INK_BRAND = isDarkBg
+    ? rgb(120 / 255, 150 / 255, 255 / 255)
+    : rgb(34 / 255, 72 / 255, 230 / 255);
+  const FILL_RECESSED = isDarkBg
+    ? rgb(blend(bgCoords.r, 1, 0.08), blend(bgCoords.g, 1, 0.08), blend(bgCoords.b, 1, 0.08))
+    : rgb(blend(bgCoords.r, 0, 0.045), blend(bgCoords.g, 0, 0.045), blend(bgCoords.b, 0, 0.045));
+  const FILL_CODE_INLINE = isDarkBg
+    ? rgb(blend(bgCoords.r, 1, 0.14), blend(bgCoords.g, 1, 0.14), blend(bgCoords.b, 1, 0.14))
+    : rgb(blend(bgCoords.r, 0, 0.075), blend(bgCoords.g, 0, 0.075), blend(bgCoords.b, 0, 0.075));
+  const BORDER_SUBTLE = isDarkBg
+    ? rgb(blend(bgCoords.r, 1, 0.22), blend(bgCoords.g, 1, 0.22), blend(bgCoords.b, 1, 0.22))
+    : rgb(blend(bgCoords.r, 0, 0.16), blend(bgCoords.g, 0, 0.16), blend(bgCoords.b, 0, 0.16));
+
+  const customName = options.outputFilename?.trim();
+  const filename = buildMarkdownOutputFilename(
+    customName || sourceName,
+    'document',
+    'pdf'
+  );
+  const metadataTitle =
+    options.title?.trim() ||
+    (customName ? filename.replace(/\.pdf$/i, '') : resolvedTitle);
 
   const doc = await createEmptyPdfDocument();
-  doc.setTitle(sanitizeTextForWinAnsi(resolvedTitle).text);
+  doc.setTitle(sanitizeTextForWinAnsi(metadataTitle).text);
   doc.setCreator('FileBop');
   doc.setProducer('FileBop (filebop.omarbadr.tech)');
 
@@ -658,13 +689,25 @@ export async function renderPdfBlocksToPdf(
     return res.text;
   };
 
+  const paintPageBackground = (page: PDFPage): void => {
+    page.drawRectangle({
+      x: 0,
+      y: 0,
+      width: pageDims.width,
+      height: pageDims.height,
+      color: BG_PAPER,
+    });
+  };
+
   const pages: PDFPage[] = [];
   let currentPage = doc.addPage([pageDims.width, pageDims.height]);
+  paintPageBackground(currentPage);
   pages.push(currentPage);
   let cursorY = pageDims.height - margin;
 
   const newPage = (): void => {
     currentPage = doc.addPage([pageDims.width, pageDims.height]);
+    paintPageBackground(currentPage);
     pages.push(currentPage);
     cursorY = pageDims.height - margin;
   };
@@ -1169,7 +1212,6 @@ export async function renderPdfBlocksToPdf(
   });
 
   const blob = await savePdfLibDocumentToBlob(doc);
-  const filename = buildMarkdownOutputFilename(sourceName, 'document', 'pdf');
 
   return {
     blob,

@@ -39,7 +39,7 @@ import { OperationController } from '../operations/shared/operation-controller.t
 import { consumeFileFromHandoff } from '../utils/file-handoff.ts';
 import { formatFileSize } from '../utils/format-size.ts';
 
-type HtmlToMdTab = 'html' | 'preview' | 'markdown';
+type HtmlToMdTab = 'split' | 'markdown' | 'preview';
 
 const HEADING_OPTIONS: ReadonlyArray<{ value: HtmlHeadingStyle; label: string }> = [
   { value: 'atx', label: 'ATX (#)' },
@@ -72,9 +72,11 @@ function mountHtmlToMarkdownApp(root: HTMLElement): void {
 
   let loadToken = 0;
   let previewToken = 0;
+  let previewDebounceTimer: number | null = null;
+  let previewAbort: AbortController | null = null;
   let sourceName: string | undefined;
   let htmlText = '';
-  let activeTab: HtmlToMdTab = 'html';
+  let activeTab: HtmlToMdTab = 'split';
   let headingStyle: HtmlHeadingStyle = 'atx';
   let bulletListMarker: HtmlBulletMarker = '-';
   let codeBlockStyle: HtmlCodeBlockStyle = 'fenced';
@@ -84,6 +86,14 @@ function mountHtmlToMarkdownApp(root: HTMLElement): void {
   let dropzoneHandle: MarkdownDropzoneHandle | null = null;
 
   const cleanupWorkbench = (): void => {
+    if (previewDebounceTimer !== null) {
+      window.clearTimeout(previewDebounceTimer);
+      previewDebounceTimer = null;
+    }
+    if (previewAbort) {
+      previewAbort.abort();
+      previewAbort = null;
+    }
     if (animHandle) {
       animHandle.dispose();
       animHandle = null;
@@ -111,7 +121,7 @@ function mountHtmlToMarkdownApp(root: HTMLElement): void {
       onPasteMode() {
         sourceName = 'page.html';
         htmlText = '<h1>Sample heading</h1>\n<p>Paste HTML here, then choose <strong>Convert to Markdown</strong>.</p>';
-        activeTab = 'html';
+        activeTab = 'split';
         latestResult = null;
         controller.reset();
         renderWorkbench(true);
@@ -130,7 +140,7 @@ function mountHtmlToMarkdownApp(root: HTMLElement): void {
       cleanupWorkbench();
       sourceName = file.name;
       htmlText = content;
-      activeTab = 'preview';
+      activeTab = 'split';
       latestResult = null;
       controller.reset();
       renderWorkbench(false);
@@ -186,9 +196,9 @@ function mountHtmlToMarkdownApp(root: HTMLElement): void {
       legend: 'View mode',
       name: 'html-md-view',
       options: [
-        { value: 'html', label: 'HTML' },
-        { value: 'preview', label: 'Preview' },
+        { value: 'split', label: 'Split' },
         { value: 'markdown', label: 'Markdown' },
+        { value: 'preview', label: 'HTML preview' },
       ],
       value: activeTab,
       onChange(next) {
@@ -200,9 +210,18 @@ function mountHtmlToMarkdownApp(root: HTMLElement): void {
     if (legendEl) {
       legendEl.className = 'sr-only';
     }
-    viewSwitch.element.className = 'w-64 shrink-0 border-0 p-0 m-0';
+    viewSwitch.element.className = 'w-72 shrink-0 border-0 p-0 m-0';
 
     matHeader.append(fileMeta, viewSwitch.element);
+
+    const panesWrap = document.createElement('div');
+    panesWrap.className = 'grid flex-1 gap-3';
+
+    const sourceWrap = document.createElement('div');
+    sourceWrap.className = 'flex min-w-0 flex-col gap-1.5';
+    const sourceHeading = document.createElement('span');
+    sourceHeading.className = 'text-xs font-medium text-muted';
+    sourceHeading.textContent = 'HTML input';
 
     const sourceArea = document.createElement('textarea');
     sourceArea.setAttribute('data-html-md-source', '');
@@ -212,61 +231,112 @@ function mountHtmlToMarkdownApp(root: HTMLElement): void {
     sourceArea.placeholder = 'Paste HTML markup here…';
     sourceArea.className =
       'min-h-[50vh] w-full flex-1 resize-y rounded-[10px] border border-borderStrong bg-surface p-4 font-mono text-[0.875rem] leading-[1.6] text-ink';
+    sourceWrap.append(sourceHeading, sourceArea);
+
+    const mdWrap = document.createElement('div');
+    mdWrap.className = 'flex min-w-0 flex-col gap-1.5';
+    const mdHeading = document.createElement('span');
+    mdHeading.className = 'text-xs font-medium text-muted';
+    mdHeading.textContent = 'Live Markdown output';
+
+    const mdPre = document.createElement('pre');
+    mdPre.className =
+      'm-0 min-h-[50vh] w-full flex-1 overflow-x-auto rounded-[10px] border border-borderSubtle bg-surface p-4 font-mono text-[0.8125rem] leading-[1.6] text-ink';
+    const mdCode = document.createElement('code');
+    mdCode.setAttribute('data-html-md-output-code', '');
+    mdPre.appendChild(mdCode);
+    mdWrap.append(mdHeading, mdPre);
 
     const previewPane = document.createElement('div');
     previewPane.setAttribute('data-html-md-preview', '');
     previewPane.className =
       'md-prose min-h-[50vh] w-full flex-1 rounded-[10px] border border-borderSubtle bg-surface p-5 sm:p-6';
 
-    const mdPre = document.createElement('pre');
-    mdPre.className =
-      'min-h-[50vh] w-full flex-1 overflow-x-auto rounded-[10px] border border-borderSubtle bg-surface p-4 font-mono text-[0.8125rem] leading-[1.6] text-ink';
-    const mdCode = document.createElement('code');
-    mdCode.setAttribute('data-html-md-output-code', '');
-    mdPre.appendChild(mdCode);
+    panesWrap.append(sourceWrap, mdWrap, previewPane);
 
-    const refreshTabContent = async (): Promise<void> => {
+    const statusAnnouncement = document.createElement('p');
+    statusAnnouncement.className = 'sr-only';
+    statusAnnouncement.setAttribute('aria-live', 'polite');
+
+    const refreshTabContent = async (announce = false): Promise<void> => {
       const token = ++previewToken;
+      if (previewAbort) {
+        previewAbort.abort();
+      }
+      const ac = new AbortController();
+      previewAbort = ac;
+
       if (activeTab === 'preview') {
         const frag = await sanitizeHtmlToFragment(htmlText, 'preview');
-        if (token !== previewToken) return;
+        if (token !== previewToken || ac.signal.aborted) return;
         previewPane.replaceChildren(frag);
-      } else if (activeTab === 'markdown') {
+      }
+
+      if (activeTab === 'split' || activeTab === 'markdown') {
         if (latestResult) {
           mdCode.textContent = latestResult.markdown;
-        } else {
-          const tempRes = await convertHtmlToMarkdown(
-            {
-              html: htmlText,
-              sourceName,
-              options: {
-                headingStyle,
-                bulletListMarker,
-                codeBlockStyle,
-                preserveLinks,
-              },
+          return;
+        }
+        const tempRes = await convertHtmlToMarkdown(
+          {
+            html: htmlText,
+            sourceName,
+            options: {
+              headingStyle,
+              bulletListMarker,
+              codeBlockStyle,
+              preserveLinks,
             },
-            {
-              signal: new AbortController().signal,
-              reportProgress() {},
-            }
-          );
-          if (token !== previewToken) return;
-          mdCode.textContent = tempRes.markdown;
+          },
+          {
+            signal: ac.signal,
+            reportProgress() {},
+          }
+        );
+        if (token !== previewToken || ac.signal.aborted) return;
+        mdCode.textContent = tempRes.markdown;
+        if (announce) {
+          statusAnnouncement.textContent = 'Markdown preview updated.';
         }
       }
     };
 
-    const syncTabs = (): void => {
-      sourceArea.hidden = activeTab !== 'html';
-      previewPane.hidden = activeTab !== 'preview';
-      mdPre.hidden = activeTab !== 'markdown';
-      if (activeTab !== 'html') {
-        void refreshTabContent();
+    const scheduleMarkdownPreview = (delayMs = 0, announce = true): void => {
+      if (previewDebounceTimer !== null) {
+        window.clearTimeout(previewDebounceTimer);
+        previewDebounceTimer = null;
       }
+      if (delayMs <= 0) {
+        void refreshTabContent(announce);
+        return;
+      }
+      previewDebounceTimer = window.setTimeout(() => {
+        previewDebounceTimer = null;
+        void refreshTabContent(announce);
+      }, delayMs);
     };
 
-    mat.append(matHeader, sourceArea, previewPane, mdPre);
+    const syncTabs = (announce = false): void => {
+      if (activeTab === 'split') {
+        panesWrap.className = 'grid flex-1 gap-3 xl:grid-cols-2';
+        sourceWrap.hidden = false;
+        mdWrap.hidden = false;
+        previewPane.hidden = true;
+      } else if (activeTab === 'markdown') {
+        panesWrap.className = 'grid flex-1 grid-cols-1 gap-3';
+        sourceWrap.hidden = true;
+        mdWrap.hidden = false;
+        previewPane.hidden = true;
+      } else {
+        panesWrap.className = 'grid flex-1 grid-cols-1 gap-3';
+        sourceWrap.hidden = true;
+        mdWrap.hidden = true;
+        previewPane.hidden = false;
+      }
+      void refreshTabContent(announce);
+    };
+
+    mat.append(matHeader, panesWrap);
 
     const stageHost = document.createElement('div');
     animHandle = mountOperationAnimation(stageHost, {
@@ -290,9 +360,16 @@ function mountHtmlToMarkdownApp(root: HTMLElement): void {
     resultSlot.className = 'flex flex-col gap-3';
     resultSlot.hidden = true;
 
-    const statusAnnouncement = document.createElement('p');
-    statusAnnouncement.className = 'sr-only';
-    statusAnnouncement.setAttribute('aria-live', 'polite');
+    const handleFormattingSettingChange = (): void => {
+      latestResult = null;
+      if (activeTab === 'preview') {
+        activeTab = 'split';
+        viewSwitch.setValue('split');
+        syncTabs(true);
+        return;
+      }
+      scheduleMarkdownPreview(0, true);
+    };
 
     const headingControl = createSegmentedControl<HtmlHeadingStyle>({
       legend: 'Heading style',
@@ -301,6 +378,7 @@ function mountHtmlToMarkdownApp(root: HTMLElement): void {
       value: headingStyle,
       onChange(next) {
         headingStyle = next;
+        handleFormattingSettingChange();
       },
     });
 
@@ -311,6 +389,7 @@ function mountHtmlToMarkdownApp(root: HTMLElement): void {
       value: bulletListMarker,
       onChange(next) {
         bulletListMarker = next;
+        handleFormattingSettingChange();
       },
     });
 
@@ -321,6 +400,7 @@ function mountHtmlToMarkdownApp(root: HTMLElement): void {
       value: codeBlockStyle,
       onChange(next) {
         codeBlockStyle = next;
+        handleFormattingSettingChange();
       },
     });
 
@@ -334,6 +414,7 @@ function mountHtmlToMarkdownApp(root: HTMLElement): void {
     linksCheck.className = 'h-4 w-4 accent-brand';
     linksCheck.addEventListener('change', () => {
       preserveLinks = linksCheck.checked;
+      handleFormattingSettingChange();
     });
     linksWrap.append(
       linksCheck,
@@ -363,6 +444,7 @@ function mountHtmlToMarkdownApp(root: HTMLElement): void {
       latestResult = null;
       updateStats();
       syncSubmitAvailability();
+      scheduleMarkdownPreview(80, false);
     });
 
     submitBtn.addEventListener('click', () => {
@@ -431,8 +513,8 @@ function mountHtmlToMarkdownApp(root: HTMLElement): void {
                 latestResult = null;
                 resultSlot.hidden = true;
                 settingsBody.hidden = false;
-                activeTab = 'html';
-                viewSwitch.setValue('html');
+                activeTab = 'split';
+                viewSwitch.setValue('split');
                 syncTabs();
                 sourceArea.focus();
               },

@@ -217,7 +217,8 @@ def verify_homepage_handoff(browser: Browser, base_url: str, errors: list[str]) 
     page.locator('[data-homepage-dropzone] a[href="/markdown-to-pdf"]').click()
     page.wait_for_url("**/markdown-to-pdf*")
     expect(page.locator("[data-md-pdf-preview]")).to_be_visible()
-    expect(page.locator("[data-md-pdf-preview]")).to_contain_text("Release Notes")
+    expect(page.locator('[data-pdf-preview-page="1"] canvas')).to_be_visible()
+    expect(page.locator('[data-pdf-preview-page="1"]')).to_contain_text("Page 1 of")
     assert_clean_security_state(page, errors)
 
     # Drop adversarial HTML fixture (.html) on homepage and hand off to /html-to-markdown
@@ -227,6 +228,8 @@ def verify_homepage_handoff(browser: Browser, base_url: str, errors: list[str]) 
     allow_csp_attr[0] = True
     page.locator('[data-homepage-dropzone] a[href="/html-to-markdown"]').click()
     page.wait_for_url("**/html-to-markdown*")
+    expect(page.locator("[data-html-md-output-code]")).to_contain_text("# Project Overview")
+    page.locator('[data-segment-value="preview"]').click()
     expect(page.locator("[data-html-md-preview]")).to_be_visible()
     expect(page.locator("[data-html-md-preview]")).to_contain_text("Project Overview")
     assert_clean_security_state(page, errors, allow_purify_inline_attr=True)
@@ -242,27 +245,26 @@ def verify_markdown_to_pdf(browser: Browser, base_url: str, errors: list[str]) -
     page.goto(f"{base_url}/markdown-to-pdf", wait_until="networkidle")
     expect(page.locator("[data-markdown-paste-trigger]")).to_be_visible()
 
-    # Upload XSS fixture first: must neutralize scripts/forms/unsafe links and block external img requests
+    # Upload XSS fixture first: must neutralize scripts, block external images, and render paginated PDF safely
     allow_csp_attr[0] = True
     page.locator("[data-tool-file-input]").set_input_files(str(MD_XSS))
     preview = page.locator("[data-md-pdf-preview]")
     expect(preview).to_be_visible()
-    expect(preview).to_contain_text("Untrusted Input Test")
+    expect(preview.locator('[data-pdf-preview-page="1"] canvas')).to_be_visible()
+    expect(preview.locator('[data-inline-alert="warning"]')).to_be_visible()
     dom_audit = page.evaluate(
         """() => {
           const root = document.querySelector('[data-md-pdf-preview]');
           return {
-            scripts: root.querySelectorAll('script,iframe,svg,form,style,button').length,
+            scripts: root.querySelectorAll('script,iframe,form,style,[data-pdf-preview-page] svg').length,
             imgs: root.querySelectorAll('img').length,
             badLinks: Array.from(root.querySelectorAll('a')).filter(a => a.hasAttribute('href')).length,
-            blockedImgs: root.querySelectorAll('.md-blocked-img').length,
           };
         }"""
     )
     assert dom_audit["scripts"] == 0, f"Forbidden tags leaked in preview: {dom_audit}"
     assert dom_audit["imgs"] == 0, f"External img leaked in preview: {dom_audit}"
     assert dom_audit["badLinks"] == 0, f"Unsafe href survived in preview: {dom_audit}"
-    assert dom_audit["blockedImgs"] >= 1, f"Expected blocked image notice: {dom_audit}"
     assert_clean_security_state(page, errors, allow_purify_inline_attr=True)
 
     # Convert XSS payload to PDF (skips external image cleanly without crashing)
@@ -271,24 +273,76 @@ def verify_markdown_to_pdf(browser: Browser, base_url: str, errors: list[str]) -
     expect(page.locator('[data-md-pdf-result] [data-inline-alert="warning"]')).to_be_visible()
     assert_clean_security_state(page, errors, allow_purify_inline_attr=True)
 
-    # Reset cleanly via Start over dialog and run normal sample-notes.md (zero CSP notices permitted)
+    # Reset cleanly via Start over dialog and verify live paginated preview + background + filename (clean input)
     allow_csp_attr[0] = False
     page.locator("[data-result-start-over]").click()
     page.locator("[data-start-over-new-file]").click()
     expect(page.locator("[data-tool-dropzone]")).to_be_visible()
 
     page.locator("[data-tool-file-input]").set_input_files(str(MD_NOTES))
+    expect(page.locator('[data-pdf-preview-page="1"]')).to_contain_text("A4 (595 × 842 pt)")
+    a4_ratio = page.evaluate(
+        """() => {
+          const c = document.querySelector('[data-pdf-preview-page="1"] canvas');
+          return c.height / c.width;
+        }"""
+    )
+
+    # Issue 3: Switching Page size updates live paginated preview immediately
     page.locator('[data-segment-value="letter"]').click()
+    expect(page.locator('[data-pdf-preview-page="1"]')).to_contain_text("Letter (612 × 792 pt)")
+    expect(page.locator("[data-md-pdf-preview-updating]")).to_be_hidden()
+    letter_ratio = page.evaluate(
+        """() => {
+          const c = document.querySelector('[data-pdf-preview-page="1"] canvas');
+          return c.height / c.width;
+        }"""
+    )
+    assert letter_ratio < a4_ratio, f"Expected Letter aspect ratio ({letter_ratio}) < A4 ({a4_ratio})"
+
+    # Issue 2: Selecting Dark page background updates rendered PDF canvas sheet pixels
+    page.locator('[data-md-pdf-bg-preset="#181B22"]').click()
+    expect(page.locator("[data-md-pdf-preview-updating]")).to_be_hidden()
+    expect(page.locator('[data-md-pdf-bg-preset="#181B22"]')).to_have_attribute("aria-pressed", "true")
+    dark_px = page.evaluate(
+        """() => {
+          const c = document.querySelector('[data-pdf-preview-page="1"] canvas');
+          const d = c.getContext('2d').getImageData(4, 4, 1, 1).data;
+          return [d[0], d[1], d[2]];
+        }"""
+    )
+    assert dark_px[0] < 45 and dark_px[1] < 45 and dark_px[2] < 55, f"Expected dark PDF sheet background pixel, got {dark_px}"
+
+    # Issue 1 & 3: Switch to paste/multi-page text -> Margins/Text size visibly change page break count live
+    page.locator('[data-segment-value="edit"]').click()
+    long_md = "# Pagination Check\n\n" + "\n\n".join(
+        f"Paragraph {i + 1}: Live paginated preview keeps page boundaries visible on screen."
+        for i in range(28)
+    )
+    page.locator("[data-md-pdf-source]").fill(long_md)
+    page.locator('[data-segment-value="compact"]').click()
+    page.locator('[data-segment-value="narrow"]').click()
+    expect(page.locator('[data-pdf-preview-page="1"] canvas')).to_be_visible()
+    compact_pages = page.locator("[data-pdf-preview-page]").count()
+
     page.locator('[data-segment-value="wide"]').click()
     page.locator('[data-segment-value="large"]').click()
-    page.locator("[data-md-pdf-title-input]").fill("FileBop Sample Notes")
+    expect(page.locator("[data-md-pdf-preview-updating]")).to_be_hidden()
+    expect(page.locator('[data-pdf-preview-page="2"]')).to_be_visible()
+    large_pages = page.locator("[data-pdf-preview-page]").count()
+    assert large_pages > compact_pages, f"Expected larger text + wide margins ({large_pages}) > compact + narrow ({compact_pages})"
+
+    # Issue 4: Output filename renames downloaded .pdf file cleanly
+    filename_input = page.locator("[data-md-pdf-filename-input]")
+    expect(filename_input).to_have_value("sample-notes")
+    filename_input.fill("Quarterly Summary")
     page.locator("[data-md-pdf-submit]").click()
     expect(page.locator("[data-md-pdf-result]")).to_be_visible()
 
     with page.expect_download() as dl_info:
         page.locator("[data-result-download]").click()
     dl = dl_info.value
-    assert dl.suggested_filename == "sample-notes.pdf"
+    assert dl.suggested_filename == "Quarterly Summary.pdf"
     with tempfile.TemporaryDirectory() as tmpdir:
         out_path = Path(tmpdir) / dl.suggested_filename
         dl.save_as(str(out_path))
@@ -304,7 +358,7 @@ def verify_markdown_to_pdf(browser: Browser, base_url: str, errors: list[str]) -
     page.locator('[data-handoff-tool="merge-pdf"]').click()
     page.wait_for_url("**/merge-pdf*")
     expect(page.locator("[data-file-list]")).to_be_visible()
-    expect(page.locator("[data-file-list]")).to_contain_text("sample-notes.pdf")
+    expect(page.locator("[data-file-list]")).to_contain_text("Quarterly Summary.pdf")
     assert_clean_security_state(page, errors)
 
     context.close()
@@ -355,6 +409,8 @@ def verify_markdown_to_html(browser: Browser, base_url: str, errors: list[str]) 
     allow_csp_attr[0] = False
     page.locator('[data-handoff-tool="html-to-markdown"]').click()
     page.wait_for_url("**/html-to-markdown*")
+    expect(page.locator("[data-html-md-output-code]")).to_contain_text("Untrusted Input Test")
+    page.locator('[data-segment-value="preview"]').click()
     expect(page.locator("[data-html-md-preview]")).to_be_visible()
     expect(page.locator("[data-html-md-preview]")).to_contain_text("Untrusted Input Test")
     assert_clean_security_state(page, errors)
@@ -409,6 +465,7 @@ def verify_markdown_editor(browser: Browser, base_url: str, errors: list[str]) -
     page.locator("[data-md-editor-to-pdf]").click()
     page.wait_for_url("**/markdown-to-pdf*")
     expect(page.locator("[data-md-pdf-preview]")).to_be_visible()
+    expect(page.locator('[data-pdf-preview-page="1"] canvas')).to_be_visible()
     assert_clean_security_state(page, errors)
     context.close()
 
@@ -435,21 +492,50 @@ def verify_html_to_markdown(browser: Browser, base_url: str, errors: list[str]) 
     page.locator("[data-tool-file-input]").set_input_files(str(LANDSCAPE_PNG))
     expect(page.locator('[data-inline-alert="error"]')).to_be_visible()
 
-    # Upload untrusted HTML sample
+    # Upload untrusted HTML sample -> opens in Split view with Live Markdown output immediately
     allow_csp_attr[0] = True
     page.locator("[data-tool-file-input]").set_input_files(str(HTML_SAMPLE))
+    live_md = page.locator("[data-html-md-output-code]")
+    expect(live_md).to_be_visible()
+    expect(live_md).to_contain_text("# Project Overview")
+    expect(live_md).to_contain_text("- First bullet")
+    expect(live_md).to_contain_text("```ts")
+    expect(live_md).to_contain_text("[Safe docs](https://example.com/docs)")
+
+    # Issue 5: Live formatting updates BEFORE clicking Convert to Markdown
+    page.locator('[data-segment-value="setext"]').click()
+    expect(live_md).to_contain_text("Project Overview\n================")
+
+    page.locator('[data-segment-value="*"]').click()
+    expect(live_md).to_contain_text("*   First bullet")
+
+    page.locator('[data-segment-value="indented"]').click()
+    expect(live_md).to_contain_text("    const x = 42;")
+
+    page.locator("[data-html-md-preserve-links]").uncheck()
+    expect(live_md).not_to_contain_text("https://example.com/docs")
+    expect(live_md).to_contain_text("Safe docs")
+
+    # Check HTML preview tab still sanitizes XSS cleanly
+    page.locator('[data-segment-value="preview"]').click()
     preview = page.locator("[data-html-md-preview]")
     expect(preview).to_be_visible()
     expect(preview).to_contain_text("Project Overview")
     assert preview.locator("script,img[onerror]").count() == 0
     assert_clean_security_state(page, errors, allow_purify_inline_attr=True)
 
-    # Configure asterisk bullet & fenced code and convert
-    page.locator('[data-segment-value="*"]').click()
+    # Restore ATX + Fenced + links (auto-switches back to Split live preview) and convert
+    page.locator('[data-segment-value="atx"]').click()
+    expect(live_md).to_be_visible()
+    page.locator('[data-segment-value="fenced"]').click()
+    page.locator("[data-html-md-preserve-links]").check()
+    expect(live_md).to_contain_text("```ts")
+    expect(live_md).to_contain_text("[Safe docs](https://example.com/docs)")
+
     page.locator("[data-html-md-submit]").click()
     expect(page.locator("[data-html-md-result]")).to_be_visible()
 
-    md_text = page.locator("[data-html-md-output-code]").inner_text()
+    md_text = live_md.inner_text()
     assert "# Project Overview" in md_text
     assert "**bold**" in md_text
     assert "*italic*" in md_text

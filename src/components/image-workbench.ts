@@ -341,6 +341,7 @@ export function createQualityControl(options: QualityControlOptions): QualityCon
 export interface BackgroundColorControlOptions {
   id: string;
   value: string;
+  label?: string;
   helpText?: string;
   onChange: (hex: string, commit: boolean) => void;
 }
@@ -361,7 +362,7 @@ export function createBackgroundColorControl(
   const label = document.createElement('label');
   label.htmlFor = options.id;
   label.className = 'text-sm font-medium text-ink';
-  label.textContent = 'Background color (JPEG)';
+  label.textContent = options.label ?? 'Background color (JPEG)';
 
   const row = document.createElement('div');
   row.className = 'flex items-center gap-2';
