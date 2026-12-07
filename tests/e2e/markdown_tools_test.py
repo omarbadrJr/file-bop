@@ -301,9 +301,9 @@ def verify_markdown_to_pdf(browser: Browser, base_url: str, errors: list[str]) -
     assert letter_ratio < a4_ratio, f"Expected Letter aspect ratio ({letter_ratio}) < A4 ({a4_ratio})"
 
     # Issue 2: Selecting Dark page background updates rendered PDF canvas sheet pixels
-    page.locator('[data-md-pdf-bg-preset="#181B22"]').click()
+    page.locator('[data-md-pdf-bg-preset="#1C1A17"]').click()
     expect(page.locator("[data-md-pdf-preview-updating]")).to_be_hidden()
-    expect(page.locator('[data-md-pdf-bg-preset="#181B22"]')).to_have_attribute("aria-pressed", "true")
+    expect(page.locator('[data-md-pdf-bg-preset="#1C1A17"]')).to_have_attribute("aria-pressed", "true")
     dark_px = page.evaluate(
         """() => {
           const c = document.querySelector('[data-pdf-preview-page="1"] canvas');

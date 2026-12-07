@@ -116,11 +116,11 @@ test('normalizeHexColor, parseHexColorToRgb, isDarkHexColor, and filename saniti
   assert.equal(normalizeHexColor(undefined), '#FFFFFF');
   assert.equal(normalizeHexColor('bad-hex', '#fdf6e3'), '#FDF6E3');
   assert.equal(normalizeHexColor('#abc'), '#AABBCC');
-  assert.equal(normalizeHexColor('181b22'), '#181B22');
+  assert.equal(normalizeHexColor('1c1a17'), '#1C1A17');
 
-  const darkRgb = parseHexColorToRgb('#181B22');
-  assert.ok(darkRgb.r < 0.15 && darkRgb.g < 0.15 && darkRgb.b < 0.2);
-  assert.equal(isDarkHexColor('#181B22'), true);
+  const darkRgb = parseHexColorToRgb('#1C1A17');
+  assert.ok(darkRgb.r < 0.15 && darkRgb.g < 0.15 && darkRgb.b < 0.15);
+  assert.equal(isDarkHexColor('#1C1A17'), true);
   assert.equal(isDarkHexColor('#FDF6E3'), false);
   assert.equal(isDarkHexColor('#FFFFFF'), false);
 

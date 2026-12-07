@@ -632,13 +632,13 @@ export async function renderPdfBlocksToPdf(
 
   const BG_PAPER = rgb(bgCoords.r, bgCoords.g, bgCoords.b);
   const INK_PRIMARY = isDarkBg
-    ? rgb(243 / 255, 244 / 255, 246 / 255)
+    ? rgb(244 / 255, 241 / 255, 234 / 255)
     : rgb(21 / 255, 24 / 255, 33 / 255);
   const INK_MUTED = isDarkBg
-    ? rgb(168 / 255, 176 / 255, 192 / 255)
+    ? rgb(181 / 255, 174 / 255, 162 / 255)
     : rgb(82 / 255, 88 / 255, 102 / 255);
   const INK_BRAND = isDarkBg
-    ? rgb(120 / 255, 150 / 255, 255 / 255)
+    ? rgb(102 / 255, 154 / 255, 255 / 255)
     : rgb(34 / 255, 72 / 255, 230 / 255);
   const FILL_RECESSED = isDarkBg
     ? rgb(blend(bgCoords.r, 1, 0.08), blend(bgCoords.g, 1, 0.08), blend(bgCoords.b, 1, 0.08))
