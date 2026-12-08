@@ -93,7 +93,7 @@ Rules:
 2. Header: logo (`/favicon.svg`, 28px, `alt=""`) and the wordmark `Vite-File` (`font-display font-bold text-[1.25rem] tracking-[-0.025em]`, `translate="no"`), linking to `/`. Then the nav links `Image tools`, `PDF tools`, and `Markdown tools`, then the theme switch (§7.10).
 3. `<main id="main" tabindex="-1">` so activating the skip link moves keyboard focus directly into `<main>` across browsers.
 4. Footer (`data-site-footer`): single-row responsive bar (`flex-col sm:flex-row sm:items-center sm:justify-between`) with `"Files are processed in your browser and never uploaded."` on the left and a `<nav aria-label="Footer">` holding the 4 links (`Privacy` → `/privacy`, `Supported formats` → `/supported-formats`, `Help` → `/help`, `Contact` → `/help#contact`) on the right. No link columns, no newsletter, no social icons.
-5. `<head>`: `<meta name="theme-color" content="#FBFBF9" media="(prefers-color-scheme: light)">`, `<meta name="theme-color" content="#141311" media="(prefers-color-scheme: dark)">`, the favicon, a per-page `<title>` and description, and `<script src="/theme-init.js"></script>` placed before the module script. The theme script must be synchronous and external, because the CSP blocks inline scripts; that way a saved theme applies before first paint.
+5. `<head>`: `<meta name="theme-color" content="#FBFBF9" media="(prefers-color-scheme: light)">`, `<meta name="theme-color" content="#141311" media="(prefers-color-scheme: dark)">`, `<meta name="robots" ...>`, per-page `<title>`, `<meta name="description">`, `<link rel="canonical" href="https://vite-file.omarbadr.tech/...">`, Open Graph (`og:*`) + Twitter (`twitter:*`) tags, the favicon, `<script type="application/ld+json">` `@graph` structured data (`WebSite`, `WebApplication`, `BreadcrumbList`, and `FAQPage` matching visible page copy verbatim; data-only JSON-LD blocks, never executable inline JS), and `<script src="/theme-init.js"></script>` placed before the module script. The theme script must be synchronous and external, because the CSP blocks inline scripts; that way a saved theme applies before first paint.
 
 ### 6.2 Homepage (`/`)
 Sections, in this order and nothing else:
@@ -101,7 +101,7 @@ Sections, in this order and nothing else:
 2. **After a drop.** The dropzone's content is replaced by a panel showing either the single file (truncated name, size, and kind) or multiple selected files of the same kind (file count, total size, a compact scrollable list of file rows with individual `Remove` buttons, and an `Add more files` action). Matching tools appear as tool rows (§7.3) filtered by count (2+ PDFs match `Merge PDF`; 2+ images match `Images to PDF`, with a plain-language note explaining single-file tools), alongside a secondary button `"Choose a different file"` / `"Choose different files"`. Unsupported or mixed-kind batches show an inline error or warning without silently losing valid files. Selected files reach the tool page via the ephemeral IndexedDB + `sessionStorage` handoff in `src/utils/file-handoff.ts` (§13 item 4).
 3. **Pinned Scroll-Driven Workflow Stage (`#how-it-works`).** Between the hero and the directory: on desktop (`lg:h-[210vh]` outer container with a sticky `lg:top-14 lg:h-[calc(100dvh-3.5rem)]` stage; un-pinned cleanly on mobile and under `prefers-reduced-motion`), an oversized kinetic background watermark glides horizontally while Anime.js v5 `onScroll` scrubs `svg.createDrawable`, `svg.createMotionPath`, a rotating engine ring, and a drawable export checkmark across the 3 narrative lines (*Drop any file locally → Process right in memory → Save straight to disk*).
 4. **Kinetic Scroll Ribbon.** A full-bleed tilted Cobalt Ink band bridging the storytelling stage into the directory with scroll-scrubbed horizontal typography.
-5. **Tool directory.** `mx-auto max-w-[1120px]`. Opens with an interactive **category filter bar** (`All tools`, `Images`, `PDF`, `Markdown`) so users can browse all sections or focus on one category. Each category section (`Image tools`, `PDF tools`, `Markdown tools`) has a bold color-anchored header (short `24px × 6px` rounded category bar + `h2` + plain count such as `4 tools`), followed by clean 2-column tool rows (`sm:grid-cols-2`) with subtle 3D tilt-up entrances.
+5. **Tool directory.** `mx-auto max-w-[1120px]`. Opens with an interactive **category filter bar** (`All tools`, `Images`, `PDF`, `Markdown`) so users can browse all sections or focus on one category. Each category section (`Image tools`, `PDF tools`, `Markdown tools`) has a bold color-anchored header (short `24px × 6px` rounded category bar + `h2` + plain count such as `4 tools`), followed by clean 2-column tool rows (`sm:grid-cols-2`) pre-rendered statically inside `[data-tool-list]` in `index.html` (so non-JS search and AI crawlers index every tool link immediately) and hydrated with inline SVG icons and subtle 3D tilt-up entrances by `src/main.ts`.
 
 No stats strip, testimonials, "how it works" steps, feature cards, pricing, or FAQ.
 
@@ -121,6 +121,7 @@ The page has three states:
 - **Interactive Crop canvas (`/crop-image`):** Inside the recessed preview mat, the Crop canvas renders the EXIF-oriented, transformed image with an outside scrim, rule-of-thirds guides, and a keyboard-accessible crop overlay: pointer drag on the crop frame to move, 8 focusable resize handle buttons (`nw`, `n`, `ne`, `e`, `se`, `s`, `sw`, `w`) supporting pointer drag and arrow-key nudging (`Shift+Arrow` for larger steps), plus live-region dimension announcements on commit.
 - Multi-file tools (Merge PDF, Images to PDF) show the file list (§7.4) in the working state, and it can be reordered with the keyboard.
 - Errors appear inline at the top of the panel (§7.8) and keep the user's file and settings.
+- **Below-workbench reference & related tools:** Below the interactive `[data-*-app]` mount (`mt-14 border-t border-borderSubtle pt-10`, keeping the tool workbench Operate-first above the fold), each tool page includes a quiet `max-w-[68ch]` factual Q&A section (`<h2 id="tool-faq-heading">` → 2–3 `<h3>` question cards styled with `rounded-[10px] border border-borderSubtle bg-surface p-4` matching `FAQPage` JSON-LD verbatim, naming exact browser engines, formats, and honest limits) and a `<nav aria-label="Related tools">` row (`<h2>` `"Related tools"` with `min-h-[40px]` pill links to 3–4 workflow siblings plus `/supported-formats` and `/privacy`, zero glued arrow glyphs).
 
 ### 6.4 PDF page organizer (Reorder & Rotate, Split, delete pages)
 - Thumbnail grid: `grid-cols-[repeat(auto-fill,minmax(120px,1fr))]` with gap 16. Each thumbnail is the rendered page on `bg-surface` with a 1px border, and its page number below in mono.
@@ -128,8 +129,10 @@ The page has three states:
 - Toolbar, sticky under the header while pages are selected: `Rotate left`, `Rotate right`, `Delete` (with a confirm dialog), `Extract`, plus the count ("3 selected").
 - Reorder: drag with the pointer. With the keyboard, focus a page and press Alt+←/→ (Alt+↑/↓ moves by row). After each move, announce it in a live region: "Page 3 moved to position 5." A thumbnail being dragged gets `--shadow-float`, and text selection is disabled during the drag.
 
-### 6.5 Info pages (`/privacy`, `/supported-formats`, `/help`)
+### 6.5 Info pages (`/privacy`, `/supported-formats`, `/help`) & `404.html`
 Reading layout: `max-w-[1120px]` shell container, `max-w-[68ch]` prose column, `h1`, intro lead, `h2` sections (`scroll-mt-20`), semantic responsive `<div class="overflow-x-auto">` tables (`scope="col"`, `border-borderSubtle`, `bg-recessed` header, `bg-surface` body), and active footer link `aria-current="page"` managed by `src/components/site-footer.ts`. Same shell as every other page.
+
+`/404.html` uses the same global shell with `<meta name="robots" content="noindex, follow">`, a single `h1` (`"Page not found"`), direct links back to `/` and the three tool categories (`/help`, `/#image-tools`, `/#pdf-tools`, `/#markdown-tools`), and disables Cloudflare Pages SPA `200 text/html` fallback for missing paths.
 
 ### 6.6 Markdown workbenches (`/markdown-to-pdf`, `/markdown-to-html`, `/markdown-editor`, `/html-to-markdown`)
 - **Converter tools (`/markdown-to-pdf`, `/markdown-to-html`, `/html-to-markdown`):** Empty state shows a single-file dropzone (`.md`/`.markdown` or `.html`/`.htm`) paired with a secondary `"Paste or type Markdown"` / `"Paste or type HTML"` button right below it so users can either drop a file or paste source text immediately. Working state uses the standard two-column layout (`minmax(0, 1fr)` left preview/source mat with `min-h-[60vh]` + `320px` right `bg-surface` settings panel + 2D operation animation stage); Done state swaps settings for the result card (`Download …`, optional `Copy HTML`/`Copy Markdown`, `Edit again`, `Start over`, `Use in another tool`).
@@ -294,6 +297,7 @@ Approved strings. Use them exactly, and add new ones here before using them:
 | Footer | Files are processed in your browser and never uploaded. |
 | Footer links | Privacy / Supported formats / Help / Contact |
 | Info page headings | Privacy policy / Supported formats and limitations / Help and contact |
+| 404 page heading | Page not found |
 | Homepage dropzone title | Drop an image, PDF, or Markdown |
 | Homepage dropzone button | Choose files |
 | Dropzone secondary | or choose a file |
@@ -323,6 +327,7 @@ Rules:
 - Never promise "unlimited", "no limits", "any size", "lossless", "zero network requests", or that a PDF will get smaller (SPEC §2.2 and §5.3).
 - No vague superlatives (seamless, powerful, cutting-edge, best-in-class, effortless, crisp). No three-word slogans beyond the approved hero line.
 - Error messages use second person or name Vite-File; never "we".
+- Tool reference Q&As below workbenches name exact browser engines, supported formats, and honest limits in plain second-person/factual copy (zero superlatives, never "we").
 - Format numbers with `Intl.NumberFormat` and file sizes with `src/utils/format-size.ts`. Never build these strings by hand.
 - Filenames and document metadata go in with `textContent` only.
 

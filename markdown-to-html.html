@@ -5,11 +5,89 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#FBFBF9" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#141311" media="(prefers-color-scheme: dark)" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
     <title>Markdown to HTML — Vite-File</title>
     <meta
       name="description"
       content="Export sanitized, semantic standalone HTML pages or embeddable HTML fragments from Markdown files locally in your browser."
     />
+    <link rel="canonical" href="https://vite-file.omarbadr.tech/markdown-to-html" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Vite-File" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:url" content="https://vite-file.omarbadr.tech/markdown-to-html" />
+    <meta property="og:title" content="Markdown to HTML — Vite-File" />
+    <meta
+      property="og:description"
+      content="Export sanitized, semantic standalone HTML pages or embeddable HTML fragments from Markdown files locally in your browser."
+    />
+    <meta property="og:image" content="https://vite-file.omarbadr.tech/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Vite-File Markdown to HTML — sanitized Markdown converter" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Markdown to HTML — Vite-File" />
+    <meta
+      name="twitter:description"
+      content="Export sanitized, semantic standalone HTML pages or embeddable HTML fragments from Markdown files locally in your browser."
+    />
+    <meta name="twitter:image" content="https://vite-file.omarbadr.tech/og-image.png" />
+    <meta name="twitter:image:alt" content="Vite-File Markdown to HTML — sanitized Markdown converter" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebApplication",
+            "name": "Markdown to HTML — Vite-File",
+            "url": "https://vite-file.omarbadr.tech/markdown-to-html",
+            "description": "Export sanitized, semantic standalone HTML pages or embeddable HTML fragments from Markdown files locally in your browser.",
+            "applicationCategory": "DeveloperApplication",
+            "operatingSystem": "Any",
+            "browserRequirements": "Requires JavaScript",
+            "isAccessibleForFree": true,
+            "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+            "author": { "@type": "Person", "name": "Omar Hany Badr", "url": "https://omarbadr.tech" },
+            "featureList": [
+              "Parse CommonMark and GitHub-flavored Markdown with marked",
+              "Strict DOMPurify XSS sanitization stripping scripts, unsafe URIs, and event handlers",
+              "Export complete standalone HTML documents or clean body fragments",
+              "One-click Copy HTML, .html download, and direct handoff to HTML to Markdown"
+            ],
+            "isPartOf": { "@type": "WebSite", "name": "Vite-File", "url": "https://vite-file.omarbadr.tech/" }
+          },
+          {
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+              { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://vite-file.omarbadr.tech/" },
+              { "@type": "ListItem", "position": 2, "name": "Markdown to HTML", "item": "https://vite-file.omarbadr.tech/markdown-to-html" }
+            ]
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "How does Markdown to HTML sanitize untrusted Markdown?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Vite-File parses Markdown with marked and runs every output through DOMPurify before rendering or exporting, stripping script tags, unsafe javascript: links, and inline event handlers."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "What is the difference between standalone HTML and fragment export?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Standalone HTML wraps your sanitized markup in a full document with clean typography rules ready to open in a browser, while HTML fragment exports only the inner semantic HTML for pasting into an existing page or CMS."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=3" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=3" />
     <link rel="icon" href="/favicon.ico?v=3" sizes="32x32" />
@@ -79,6 +157,41 @@
       </div>
 
       <div data-markdown-to-html-app></div>
+
+      <section class="mt-14 border-t border-borderSubtle pt-10" aria-labelledby="tool-faq-heading">
+        <div class="max-w-[68ch] space-y-4">
+          <h2 id="tool-faq-heading" class="font-display text-[1.375rem] font-semibold leading-[1.25] tracking-[-0.015em] text-ink">
+            About Markdown to HTML
+          </h2>
+          <div class="rounded-[10px] border border-borderSubtle bg-surface p-4">
+            <h3 class="font-display text-base font-semibold text-ink">
+              How does Markdown to HTML sanitize untrusted Markdown?
+            </h3>
+            <p class="mt-1.5 text-sm leading-[1.55] text-muted">
+              Vite-File parses Markdown with marked and runs every output through DOMPurify before rendering or exporting, stripping script tags, unsafe javascript: links, and inline event handlers.
+            </p>
+          </div>
+          <div class="rounded-[10px] border border-borderSubtle bg-surface p-4">
+            <h3 class="font-display text-base font-semibold text-ink">
+              What is the difference between standalone HTML and fragment export?
+            </h3>
+            <p class="mt-1.5 text-sm leading-[1.55] text-muted">
+              Standalone HTML wraps your sanitized markup in a full document with clean typography rules ready to open in a browser, while HTML fragment exports only the inner semantic HTML for pasting into an existing page or CMS.
+            </p>
+          </div>
+        </div>
+
+        <nav aria-label="Related tools" class="mt-8">
+          <h2 class="font-display text-base font-semibold text-ink">Related tools</h2>
+          <div class="mt-3 flex flex-wrap gap-2">
+            <a href="/html-to-markdown" class="inline-flex min-h-[40px] items-center rounded-[10px] border border-borderSubtle bg-surface px-3.5 py-2 text-sm font-medium text-ink no-underline transition-colors hover:border-borderStrong hover:bg-recessed">HTML to Markdown</a>
+            <a href="/markdown-to-pdf" class="inline-flex min-h-[40px] items-center rounded-[10px] border border-borderSubtle bg-surface px-3.5 py-2 text-sm font-medium text-ink no-underline transition-colors hover:border-borderStrong hover:bg-recessed">Markdown to PDF</a>
+            <a href="/markdown-editor" class="inline-flex min-h-[40px] items-center rounded-[10px] border border-borderSubtle bg-surface px-3.5 py-2 text-sm font-medium text-ink no-underline transition-colors hover:border-borderStrong hover:bg-recessed">Markdown Editor</a>
+            <a href="/supported-formats" class="inline-flex min-h-[40px] items-center rounded-[10px] border border-borderSubtle bg-surface px-3.5 py-2 text-sm font-medium text-ink no-underline transition-colors hover:border-borderStrong hover:bg-recessed">Supported formats</a>
+            <a href="/privacy" class="inline-flex min-h-[40px] items-center rounded-[10px] border border-borderSubtle bg-surface px-3.5 py-2 text-sm font-medium text-ink no-underline transition-colors hover:border-borderStrong hover:bg-recessed">Privacy policy</a>
+          </div>
+        </nav>
+      </section>
     </main>
 
     <footer data-site-footer class="mt-16 border-t border-borderSubtle bg-ground">

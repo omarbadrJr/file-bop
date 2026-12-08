@@ -80,6 +80,7 @@ export default defineConfig({
         privacy: 'privacy.html',
         supportedFormats: 'supported-formats.html',
         help: 'help.html',
+        notFound: '404.html',
       },
     },
   },
