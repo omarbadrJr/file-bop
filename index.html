@@ -5,17 +5,21 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#FBFBF9" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#141311" media="(prefers-color-scheme: dark)" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
     <title>Vite-File — Edit images, PDFs, and Markdown right in your browser</title>
     <meta
       name="description"
       content="Free, 100% client-side tools to crop, compress, resize, merge, split, and convert images, PDFs, and Markdown right in your browser. Zero uploads, zero accounts."
     />
-    <link rel="canonical" href="https://vitefile.omarbadr.tech/" />
+    <link rel="canonical" href="https://vite-file.omarbadr.tech/" />
+    <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
+    <link rel="alternate" type="text/plain" href="/llms.txt" title="Vite-File LLM summary" />
 
     <!-- Open Graph -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Vite-File" />
-    <meta property="og:url" content="https://vitefile.omarbadr.tech/" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:url" content="https://vite-file.omarbadr.tech/" />
     <meta
       property="og:title"
       content="Vite-File — Edit images, PDFs, and Markdown right in your browser"
@@ -24,7 +28,7 @@
       property="og:description"
       content="Free, 100% client-side tools to crop, compress, resize, merge, split, and convert images, PDFs, and Markdown right in your browser. Zero uploads, zero accounts."
     />
-    <meta property="og:image" content="https://vitefile.omarbadr.tech/og-image.png" />
+    <meta property="og:image" content="https://vite-file.omarbadr.tech/og-image.png" />
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -43,11 +47,79 @@
       name="twitter:description"
       content="Free, 100% client-side tools to crop, compress, resize, merge, split, and convert images, PDFs, and Markdown right in your browser. Zero uploads, zero accounts."
     />
-    <meta name="twitter:image" content="https://vitefile.omarbadr.tech/og-image.png" />
+    <meta name="twitter:image" content="https://vite-file.omarbadr.tech/og-image.png" />
     <meta
       name="twitter:image:alt"
       content="Vite-File — Free browser tools for images, PDFs, and Markdown processed 100% locally"
     />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://vite-file.omarbadr.tech/#website",
+            "name": "Vite-File",
+            "url": "https://vite-file.omarbadr.tech/",
+            "description": "Free, 100% client-side tools to crop, compress, resize, merge, split, and convert images, PDFs, and Markdown right in your browser.",
+            "inLanguage": "en",
+            "publisher": { "@id": "https://vite-file.omarbadr.tech/#creator" }
+          },
+          {
+            "@type": "Person",
+            "@id": "https://vite-file.omarbadr.tech/#creator",
+            "name": "Omar Hany Badr",
+            "url": "https://omarbadr.tech",
+            "sameAs": [
+              "https://omarbadr.tech",
+              "https://github.com/omarbadrJr"
+            ]
+          },
+          {
+            "@type": "WebApplication",
+            "@id": "https://vite-file.omarbadr.tech/#app",
+            "name": "Vite-File",
+            "url": "https://vite-file.omarbadr.tech/",
+            "description": "Free, 100% client-side browser utility for image editing, PDF manipulation, and Markdown/HTML conversion with zero file uploads and zero accounts.",
+            "applicationCategory": "UtilitiesApplication",
+            "operatingSystem": "Any",
+            "browserRequirements": "Requires JavaScript and HTML5 Canvas",
+            "isAccessibleForFree": true,
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            },
+            "author": { "@id": "https://vite-file.omarbadr.tech/#creator" },
+            "featureList": [
+              "Crop, resize, rotate, flip, compress, and convert JPG, PNG, and WebP images locally",
+              "Merge, split, reorder, rotate, delete pages, export images from PDFs, and combine images to PDF locally",
+              "Convert Markdown to PDF or sanitized HTML, write Markdown live, and convert HTML back to Markdown locally"
+            ]
+          },
+          {
+            "@type": "ItemList",
+            "@id": "https://vite-file.omarbadr.tech/#tools",
+            "name": "Vite-File Tools",
+            "itemListElement": [
+              { "@type": "ListItem", "position": 1, "name": "Crop Image", "url": "https://vite-file.omarbadr.tech/crop-image" },
+              { "@type": "ListItem", "position": 2, "name": "Resize Image", "url": "https://vite-file.omarbadr.tech/resize-image" },
+              { "@type": "ListItem", "position": 3, "name": "Convert Image", "url": "https://vite-file.omarbadr.tech/convert-image" },
+              { "@type": "ListItem", "position": 4, "name": "Compress Image", "url": "https://vite-file.omarbadr.tech/compress-image" },
+              { "@type": "ListItem", "position": 5, "name": "Merge PDF", "url": "https://vite-file.omarbadr.tech/merge-pdf" },
+              { "@type": "ListItem", "position": 6, "name": "Split PDF", "url": "https://vite-file.omarbadr.tech/split-pdf" },
+              { "@type": "ListItem", "position": 7, "name": "Reorder & Rotate", "url": "https://vite-file.omarbadr.tech/reorder-pdf" },
+              { "@type": "ListItem", "position": 8, "name": "PDF to Images", "url": "https://vite-file.omarbadr.tech/pdf-to-images" },
+              { "@type": "ListItem", "position": 9, "name": "Images to PDF", "url": "https://vite-file.omarbadr.tech/images-to-pdf" },
+              { "@type": "ListItem", "position": 10, "name": "Markdown to PDF", "url": "https://vite-file.omarbadr.tech/markdown-to-pdf" },
+              { "@type": "ListItem", "position": 11, "name": "Markdown to HTML", "url": "https://vite-file.omarbadr.tech/markdown-to-html" },
+              { "@type": "ListItem", "position": 12, "name": "Markdown Editor", "url": "https://vite-file.omarbadr.tech/markdown-editor" },
+              { "@type": "ListItem", "position": 13, "name": "HTML to Markdown", "url": "https://vite-file.omarbadr.tech/html-to-markdown" }
+            ]
+          }
+        ]
+      }
+    </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=3" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=3" />
     <link rel="icon" href="/favicon.ico?v=3" sizes="32x32" />
@@ -469,7 +541,40 @@
             </h2>
             <span class="text-sm text-muted">4 tools</span>
           </div>
-          <div class="tool-grid-3d mt-4 grid gap-2 sm:grid-cols-2" data-tool-list="image"></div>
+          <div class="tool-grid-3d mt-4 grid gap-2 sm:grid-cols-2" data-tool-list="image">
+            <a href="/crop-image" class="group flex items-start gap-3.5 rounded-[10px] border border-transparent p-4 text-ink no-underline transition-colors hover:border-borderSubtle hover:bg-surface">
+              <span class="mt-0.5 inline-block h-6 w-6 shrink-0" aria-hidden="true"></span>
+              <div class="min-w-0 flex-1">
+                <h3 class="font-display text-base font-semibold text-ink">Crop Image</h3>
+                <p class="mt-0.5 text-sm text-muted">Trim to preset aspect ratios, rotate 90°, or flip your image.</p>
+              </div>
+              <span class="hidden shrink-0 self-center text-sm text-muted sm:inline">JPG, PNG, WebP</span>
+            </a>
+            <a href="/resize-image" class="group flex items-start gap-3.5 rounded-[10px] border border-transparent p-4 text-ink no-underline transition-colors hover:border-borderSubtle hover:bg-surface">
+              <span class="mt-0.5 inline-block h-6 w-6 shrink-0" aria-hidden="true"></span>
+              <div class="min-w-0 flex-1">
+                <h3 class="font-display text-base font-semibold text-ink">Resize Image</h3>
+                <p class="mt-0.5 text-sm text-muted">Scale by pixels or percentage while keeping aspect ratio.</p>
+              </div>
+              <span class="hidden shrink-0 self-center text-sm text-muted sm:inline">JPG, PNG, WebP</span>
+            </a>
+            <a href="/convert-image" class="group flex items-start gap-3.5 rounded-[10px] border border-transparent p-4 text-ink no-underline transition-colors hover:border-borderSubtle hover:bg-surface">
+              <span class="mt-0.5 inline-block h-6 w-6 shrink-0" aria-hidden="true"></span>
+              <div class="min-w-0 flex-1">
+                <h3 class="font-display text-base font-semibold text-ink">Convert Image</h3>
+                <p class="mt-0.5 text-sm text-muted">Switch between JPEG, PNG, and WebP locally on your device.</p>
+              </div>
+              <span class="hidden shrink-0 self-center text-sm text-muted sm:inline">JPG, PNG, WebP</span>
+            </a>
+            <a href="/compress-image" class="group flex items-start gap-3.5 rounded-[10px] border border-transparent p-4 text-ink no-underline transition-colors hover:border-borderSubtle hover:bg-surface">
+              <span class="mt-0.5 inline-block h-6 w-6 shrink-0" aria-hidden="true"></span>
+              <div class="min-w-0 flex-1">
+                <h3 class="font-display text-base font-semibold text-ink">Compress Image</h3>
+                <p class="mt-0.5 text-sm text-muted">Reduce file size with adjustable quality and live size comparison.</p>
+              </div>
+              <span class="hidden shrink-0 self-center text-sm text-muted sm:inline">JPG, WebP</span>
+            </a>
+          </div>
         </div>
 
         <div
@@ -492,7 +597,48 @@
             </h2>
             <span class="text-sm text-muted">5 tools</span>
           </div>
-          <div class="tool-grid-3d mt-4 grid gap-2 sm:grid-cols-2" data-tool-list="pdf"></div>
+          <div class="tool-grid-3d mt-4 grid gap-2 sm:grid-cols-2" data-tool-list="pdf">
+            <a href="/merge-pdf" class="group flex items-start gap-3.5 rounded-[10px] border border-transparent p-4 text-ink no-underline transition-colors hover:border-borderSubtle hover:bg-surface">
+              <span class="mt-0.5 inline-block h-6 w-6 shrink-0" aria-hidden="true"></span>
+              <div class="min-w-0 flex-1">
+                <h3 class="font-display text-base font-semibold text-ink">Merge PDF</h3>
+                <p class="mt-0.5 text-sm text-muted">Combine multiple PDF documents into one ordered file.</p>
+              </div>
+              <span class="hidden shrink-0 self-center text-sm text-muted sm:inline">PDF</span>
+            </a>
+            <a href="/split-pdf" class="group flex items-start gap-3.5 rounded-[10px] border border-transparent p-4 text-ink no-underline transition-colors hover:border-borderSubtle hover:bg-surface">
+              <span class="mt-0.5 inline-block h-6 w-6 shrink-0" aria-hidden="true"></span>
+              <div class="min-w-0 flex-1">
+                <h3 class="font-display text-base font-semibold text-ink">Split PDF</h3>
+                <p class="mt-0.5 text-sm text-muted">Extract page ranges or split individual pages into a ZIP.</p>
+              </div>
+              <span class="hidden shrink-0 self-center text-sm text-muted sm:inline">PDF</span>
+            </a>
+            <a href="/reorder-pdf" class="group flex items-start gap-3.5 rounded-[10px] border border-transparent p-4 text-ink no-underline transition-colors hover:border-borderSubtle hover:bg-surface">
+              <span class="mt-0.5 inline-block h-6 w-6 shrink-0" aria-hidden="true"></span>
+              <div class="min-w-0 flex-1">
+                <h3 class="font-display text-base font-semibold text-ink">Reorder &amp; Rotate</h3>
+                <p class="mt-0.5 text-sm text-muted">Rearrange, rotate, or delete pages with pointer or keyboard.</p>
+              </div>
+              <span class="hidden shrink-0 self-center text-sm text-muted sm:inline">PDF</span>
+            </a>
+            <a href="/pdf-to-images" class="group flex items-start gap-3.5 rounded-[10px] border border-transparent p-4 text-ink no-underline transition-colors hover:border-borderSubtle hover:bg-surface">
+              <span class="mt-0.5 inline-block h-6 w-6 shrink-0" aria-hidden="true"></span>
+              <div class="min-w-0 flex-1">
+                <h3 class="font-display text-base font-semibold text-ink">PDF to Images</h3>
+                <p class="mt-0.5 text-sm text-muted">Export PDF pages as PNG or JPEG images in a ZIP.</p>
+              </div>
+              <span class="hidden shrink-0 self-center text-sm text-muted sm:inline">PDF</span>
+            </a>
+            <a href="/images-to-pdf" class="group flex items-start gap-3.5 rounded-[10px] border border-transparent p-4 text-ink no-underline transition-colors hover:border-borderSubtle hover:bg-surface">
+              <span class="mt-0.5 inline-block h-6 w-6 shrink-0" aria-hidden="true"></span>
+              <div class="min-w-0 flex-1">
+                <h3 class="font-display text-base font-semibold text-ink">Images to PDF</h3>
+                <p class="mt-0.5 text-sm text-muted">Combine JPG, PNG, or WebP images into a single PDF.</p>
+              </div>
+              <span class="hidden shrink-0 self-center text-sm text-muted sm:inline">JPG, PNG, WebP</span>
+            </a>
+          </div>
         </div>
 
         <div
@@ -515,7 +661,40 @@
             </h2>
             <span class="text-sm text-muted">4 tools</span>
           </div>
-          <div class="tool-grid-3d mt-4 grid gap-2 sm:grid-cols-2" data-tool-list="markdown"></div>
+          <div class="tool-grid-3d mt-4 grid gap-2 sm:grid-cols-2" data-tool-list="markdown">
+            <a href="/markdown-to-pdf" class="group flex items-start gap-3.5 rounded-[10px] border border-transparent p-4 text-ink no-underline transition-colors hover:border-borderSubtle hover:bg-surface">
+              <span class="mt-0.5 inline-block h-6 w-6 shrink-0" aria-hidden="true"></span>
+              <div class="min-w-0 flex-1">
+                <h3 class="font-display text-base font-semibold text-ink">Markdown to PDF</h3>
+                <p class="mt-0.5 text-sm text-muted">Convert Markdown documents into a clean PDF locally.</p>
+              </div>
+              <span class="hidden shrink-0 self-center text-sm text-muted sm:inline">MD</span>
+            </a>
+            <a href="/markdown-to-html" class="group flex items-start gap-3.5 rounded-[10px] border border-transparent p-4 text-ink no-underline transition-colors hover:border-borderSubtle hover:bg-surface">
+              <span class="mt-0.5 inline-block h-6 w-6 shrink-0" aria-hidden="true"></span>
+              <div class="min-w-0 flex-1">
+                <h3 class="font-display text-base font-semibold text-ink">Markdown to HTML</h3>
+                <p class="mt-0.5 text-sm text-muted">Export clean semantic HTML from Markdown files.</p>
+              </div>
+              <span class="hidden shrink-0 self-center text-sm text-muted sm:inline">MD</span>
+            </a>
+            <a href="/markdown-editor" class="group flex items-start gap-3.5 rounded-[10px] border border-transparent p-4 text-ink no-underline transition-colors hover:border-borderSubtle hover:bg-surface">
+              <span class="mt-0.5 inline-block h-6 w-6 shrink-0" aria-hidden="true"></span>
+              <div class="min-w-0 flex-1">
+                <h3 class="font-display text-base font-semibold text-ink">Markdown Editor</h3>
+                <p class="mt-0.5 text-sm text-muted">Write Markdown with live preview and local .md download.</p>
+              </div>
+              <span class="hidden shrink-0 self-center text-sm text-muted sm:inline">MD</span>
+            </a>
+            <a href="/html-to-markdown" class="group flex items-start gap-3.5 rounded-[10px] border border-transparent p-4 text-ink no-underline transition-colors hover:border-borderSubtle hover:bg-surface">
+              <span class="mt-0.5 inline-block h-6 w-6 shrink-0" aria-hidden="true"></span>
+              <div class="min-w-0 flex-1">
+                <h3 class="font-display text-base font-semibold text-ink">HTML to Markdown</h3>
+                <p class="mt-0.5 text-sm text-muted">Convert HTML files back into clean Markdown.</p>
+              </div>
+              <span class="hidden shrink-0 self-center text-sm text-muted sm:inline">HTML</span>
+            </a>
+          </div>
         </div>
       </section>
     </main>

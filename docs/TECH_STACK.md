@@ -1,6 +1,6 @@
 # Vite-File — Official Technology Stack (`TECH_STACK.md`)
 
-> **Status:** Official baseline for Vite-File (`vitefile.omarbadr.tech`).  
+> **Status:** Official baseline for Vite-File (`vite-file.omarbadr.tech`).  
 > **Core Rule:** Vanilla TypeScript + Vite + UnoCSS + Canvas API + `pdf-lib` + PDF.js + Cloudflare Pages. Do **not** introduce React, Vue, Svelte, Preact, Astro, Next.js, or any other frontend framework.
 
 ---
@@ -23,7 +23,7 @@
 | **PDF Rendering** | `pdfjs-dist` (PDF.js) + self-hosted assets | Page previews, thumbnails, PDF-to-image export, with local worker, `cmaps/`, and `standard_fonts/` |
 | **Markdown Processing** | Client-side Markdown parser + HTML sanitizer *(lazy-loaded on Markdown routes)* | Markdown to PDF, Markdown to HTML, live Markdown editor/preview, and HTML to Markdown (strictly sanitized against XSS) |
 | **ZIP Packaging** | `fflate` (~8 KB gzipped, zero deps) | Client-side ZIP bundling for multi-file PDF/image exports |
-| **Hosting & CDN** | Cloudflare Pages | Static hosting, GitHub auto-deployments, preview branches, custom domain (`vitefile.omarbadr.tech`) |
+| **Hosting & CDN** | Cloudflare Pages | Static hosting, GitHub auto-deployments, preview branches, custom domain (`vite-file.omarbadr.tech`) |
 
 ---
 

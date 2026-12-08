@@ -663,7 +663,7 @@ export async function renderPdfBlocksToPdf(
   const doc = await createEmptyPdfDocument();
   doc.setTitle(sanitizeTextForWinAnsi(metadataTitle).text);
   doc.setCreator('Vite-File');
-  doc.setProducer('Vite-File (vitefile.omarbadr.tech)');
+  doc.setProducer('Vite-File (vite-file.omarbadr.tech)');
 
   const fonts: FontSet = {
     sans: await doc.embedFont(StandardFonts.Helvetica),

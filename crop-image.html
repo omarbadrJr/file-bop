@@ -5,11 +5,97 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#FBFBF9" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#141311" media="(prefers-color-scheme: dark)" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
     <title>Crop Image — Vite-File</title>
     <meta
       name="description"
       content="Crop, rotate 90°, and flip JPG, PNG, and WebP images locally in your browser with aspect ratio presets. Zero uploads."
     />
+    <link rel="canonical" href="https://vite-file.omarbadr.tech/crop-image" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Vite-File" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:url" content="https://vite-file.omarbadr.tech/crop-image" />
+    <meta property="og:title" content="Crop Image — Vite-File" />
+    <meta
+      property="og:description"
+      content="Crop, rotate 90°, and flip JPG, PNG, and WebP images locally in your browser with aspect ratio presets. Zero uploads."
+    />
+    <meta property="og:image" content="https://vite-file.omarbadr.tech/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Vite-File Crop Image — local browser image cropper" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Crop Image — Vite-File" />
+    <meta
+      name="twitter:description"
+      content="Crop, rotate 90°, and flip JPG, PNG, and WebP images locally in your browser with aspect ratio presets. Zero uploads."
+    />
+    <meta name="twitter:image" content="https://vite-file.omarbadr.tech/og-image.png" />
+    <meta name="twitter:image:alt" content="Vite-File Crop Image — local browser image cropper" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebApplication",
+            "name": "Crop Image — Vite-File",
+            "url": "https://vite-file.omarbadr.tech/crop-image",
+            "description": "Crop, rotate 90°, and flip JPG, PNG, and WebP images locally in your browser with aspect ratio presets. Zero uploads.",
+            "applicationCategory": "MultimediaApplication",
+            "operatingSystem": "Any",
+            "browserRequirements": "Requires JavaScript and HTML5 Canvas",
+            "isAccessibleForFree": true,
+            "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+            "author": { "@type": "Person", "name": "Omar Hany Badr", "url": "https://omarbadr.tech" },
+            "featureList": [
+              "Freeform crop and preset aspect ratios (1:1, 4:3, 16:9, 3:2)",
+              "Exact X, Y, Width, and Height pixel inputs plus keyboard arrow nudging",
+              "90-degree left/right rotation and horizontal/vertical flip",
+              "Session undo, redo, and revert in browser memory"
+            ],
+            "isPartOf": { "@type": "WebSite", "name": "Vite-File", "url": "https://vite-file.omarbadr.tech/" }
+          },
+          {
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+              { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://vite-file.omarbadr.tech/" },
+              { "@type": "ListItem", "position": 2, "name": "Crop Image", "item": "https://vite-file.omarbadr.tech/crop-image" }
+            ]
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "How does Crop Image process my photo without uploading it?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Vite-File decodes your JPG, PNG, or WebP file with createImageBitmap and renders the cropped, rotated, or flipped pixels locally using the HTML5 Canvas API. File bytes remain in your browser tab memory and temporary object URLs are revoked when you finish."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Can I crop portrait phone photos without orientation bugs or EXIF leaks?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. Portrait phone photos decode upright according to EXIF orientation before cropping, and exporting through the browser Canvas strips embedded EXIF camera and location metadata by default."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "What keyboard shortcuts and pixel limits apply in Crop Image?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Focus the crop frame or any corner/edge handle and press Arrow keys (or Shift+Arrow) to adjust pixels without a mouse, and use Ctrl/Cmd+Z or Shift+Z to undo or redo edits. Photos exceeding roughly 16.7 MP may need resizing first to respect mobile Safari Canvas memory limits."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=3" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=3" />
     <link rel="icon" href="/favicon.ico?v=3" sizes="32x32" />
@@ -79,6 +165,50 @@
       </div>
 
       <div data-crop-app></div>
+
+      <section class="mt-14 border-t border-borderSubtle pt-10" aria-labelledby="tool-faq-heading">
+        <div class="max-w-[68ch] space-y-4">
+          <h2 id="tool-faq-heading" class="font-display text-[1.375rem] font-semibold leading-[1.25] tracking-[-0.015em] text-ink">
+            About Crop Image
+          </h2>
+          <div class="rounded-[10px] border border-borderSubtle bg-surface p-4">
+            <h3 class="font-display text-base font-semibold text-ink">
+              How does Crop Image process my photo without uploading it?
+            </h3>
+            <p class="mt-1.5 text-sm leading-[1.55] text-muted">
+              Vite-File decodes your JPG, PNG, or WebP file with createImageBitmap and renders the cropped, rotated, or flipped pixels locally using the HTML5 Canvas API. File bytes remain in your browser tab memory and temporary object URLs are revoked when you finish.
+            </p>
+          </div>
+          <div class="rounded-[10px] border border-borderSubtle bg-surface p-4">
+            <h3 class="font-display text-base font-semibold text-ink">
+              Can I crop portrait phone photos without orientation bugs or EXIF leaks?
+            </h3>
+            <p class="mt-1.5 text-sm leading-[1.55] text-muted">
+              Yes. Portrait phone photos decode upright according to EXIF orientation before cropping, and exporting through the browser Canvas strips embedded EXIF camera and location metadata by default.
+            </p>
+          </div>
+          <div class="rounded-[10px] border border-borderSubtle bg-surface p-4">
+            <h3 class="font-display text-base font-semibold text-ink">
+              What keyboard shortcuts and pixel limits apply in Crop Image?
+            </h3>
+            <p class="mt-1.5 text-sm leading-[1.55] text-muted">
+              Focus the crop frame or any corner/edge handle and press Arrow keys (or Shift+Arrow) to adjust pixels without a mouse, and use Ctrl/Cmd+Z or Shift+Z to undo or redo edits. Photos exceeding roughly 16.7 MP may need resizing first to respect mobile Safari Canvas memory limits.
+            </p>
+          </div>
+        </div>
+
+        <nav aria-label="Related tools" class="mt-8">
+          <h2 class="font-display text-base font-semibold text-ink">Related tools</h2>
+          <div class="mt-3 flex flex-wrap gap-2">
+            <a href="/resize-image" class="inline-flex min-h-[40px] items-center rounded-[10px] border border-borderSubtle bg-surface px-3.5 py-2 text-sm font-medium text-ink no-underline transition-colors hover:border-borderStrong hover:bg-recessed">Resize Image</a>
+            <a href="/compress-image" class="inline-flex min-h-[40px] items-center rounded-[10px] border border-borderSubtle bg-surface px-3.5 py-2 text-sm font-medium text-ink no-underline transition-colors hover:border-borderStrong hover:bg-recessed">Compress Image</a>
+            <a href="/convert-image" class="inline-flex min-h-[40px] items-center rounded-[10px] border border-borderSubtle bg-surface px-3.5 py-2 text-sm font-medium text-ink no-underline transition-colors hover:border-borderStrong hover:bg-recessed">Convert Image</a>
+            <a href="/images-to-pdf" class="inline-flex min-h-[40px] items-center rounded-[10px] border border-borderSubtle bg-surface px-3.5 py-2 text-sm font-medium text-ink no-underline transition-colors hover:border-borderStrong hover:bg-recessed">Images to PDF</a>
+            <a href="/supported-formats" class="inline-flex min-h-[40px] items-center rounded-[10px] border border-borderSubtle bg-surface px-3.5 py-2 text-sm font-medium text-ink no-underline transition-colors hover:border-borderStrong hover:bg-recessed">Supported formats</a>
+            <a href="/privacy" class="inline-flex min-h-[40px] items-center rounded-[10px] border border-borderSubtle bg-surface px-3.5 py-2 text-sm font-medium text-ink no-underline transition-colors hover:border-borderStrong hover:bg-recessed">Privacy policy</a>
+          </div>
+        </nav>
+      </section>
     </main>
 
     <footer data-site-footer class="mt-16 border-t border-borderSubtle bg-ground">

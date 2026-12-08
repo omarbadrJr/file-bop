@@ -1,6 +1,6 @@
 # Vite-File — System Architecture (`ARCHITECTURE.md`)
 
-> **Status:** Official architectural baseline for Vite-File (`vitefile.omarbadr.tech`).  
+> **Status:** Official architectural baseline for Vite-File (`vite-file.omarbadr.tech`).  
 > **Model:** 100% client-side static web application hosted on Cloudflare Pages. Zero application backend, zero server-side file storage.
 
 ---
@@ -34,7 +34,7 @@
           │ HTTPS (Static HTML, JS, CSS, self-hosted WOFF2 & PDF.js assets)
           │
 ┌─────────┴───────────────────────────────────────────────────────────────┐
-│               Cloudflare Pages (vitefile.omarbadr.tech)                 │
+│               Cloudflare Pages (vite-file.omarbadr.tech)                │
 │   • Built from GitHub (omarbadrJr/vite-file) via Vite                   │
 │   • Custom subdomain CNAME (independent of apex Worker on omarbadr.tech)│
 │   • Security & caching headers via public/_headers                      │
@@ -105,8 +105,14 @@ vite-file/
 │   ├── ANIMATION_SYSTEM.md      # Planned Three.js + Anime.js v5 3D operation stage
 │   ├── 3D_ASSETS.md             # GLB model inventory, loading & caching rules
 │   └── ARCHITECTURE.md          # This document
+├── 404.html                     # Custom HTTP 404 page (disables Cloudflare Pages SPA fallback)
 ├── public/
-│   ├── _headers                 # Cloudflare Pages CSP & cache headers
+│   ├── _headers                 # Cloudflare Pages CSP, crawler & cache headers
+│   ├── _redirects               # 301 consolidation redirects -> vite-file.omarbadr.tech
+│   ├── robots.txt               # Search & AI search/GEO crawler permissions + sitemap link
+│   ├── sitemap.xml              # Canonical XML sitemap (17 indexable HTML routes)
+│   ├── llms.txt                 # Concise llmstxt.org summary for AI assistants & crawlers
+│   ├── llms-full.txt            # Detailed Markdown product & tool reference for GEO
 │   ├── favicon.svg              # Logo Concept #2
 │   └── assets/
 │       ├── models/              # Planned location for lazy-loaded .glb models
@@ -147,15 +153,16 @@ vite-file/
 ## 6. Infrastructure & Deployment (Cloudflare Pages)
 
 - **Repository:** `https://github.com/omarbadrJr/vite-file`
-  - `main` → Production deployment (`https://vitefile.omarbadr.tech`)
+  - `main` → Production deployment (`https://vite-file.omarbadr.tech`)
   - `dev` → Preview deployment (`https://dev.vitefile.pages.dev`)
 - **Build Configuration:**
   - Build command: `npm run build` (`tsc --noEmit && vite build`)
   - Output directory: `dist`
 - **Domain Routing (`omarbadr.tech` coexistence):**
   - Apex `omarbadr.tech` remains served by its existing Cloudflare Worker.
-  - `vitefile.omarbadr.tech` is attached directly as a **Custom Domain** on the `vitefile` Cloudflare Pages project (proxied `CNAME` → `vitefile.pages.dev`, automatic HTTPS).
-  - Verify the apex Worker does not define a wildcard `*.omarbadr.tech/*` route that would intercept the `vitefile` subdomain.
+  - `vite-file.omarbadr.tech` is the canonical **Custom Domain** on the `vitefile` Cloudflare Pages project (proxied `CNAME` → `vitefile.pages.dev`, automatic HTTPS). Legacy `vitefile.omarbadr.tech` and `vitefile.pages.dev` 301-redirect to `https://vite-file.omarbadr.tech/:splat` via `public/_redirects`.
+  - Static `404.html` ensures Cloudflare Pages returns HTTP `404` (`X-Robots-Tag: noindex, follow`) on missing routes/assets rather than falling back to `index.html` with `200 text/html`.
+  - Verify the apex Worker does not define a wildcard `*.omarbadr.tech/*` route that would intercept the `vite-file` subdomain.
 - **Caching:**
   - Content-hashed JS/CSS/font assets under `/assets/*`: `Cache-Control: public, max-age=31536000, immutable`.
   - Unhashed static assets under `/assets/models/*` (and `/assets/pdfjs/*`) must use a separate revalidated `Cache-Control` rule or versioned filenames rather than inheriting the 1-year `immutable` header intended for Vite's content-hashed bundles.

@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#FBFBF9" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#141311" media="(prefers-color-scheme: dark)" />
+    <meta name="robots" content="noindex, follow" />
+    <title>Page Not Found — Vite-File</title>
+    <meta
+      name="description"
+      content="That page could not be found on Vite-File. Browse free local browser tools for images, PDFs, and Markdown."
+    />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=3" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=3" />
+    <link rel="icon" href="/favicon.ico?v=3" sizes="32x32" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=3" />
+    <script src="/theme-init.js"></script>
+    <script type="module" src="/src/pages/info-page.ts"></script>
+  </head>
+  <body class="bg-ground text-ink antialiased">
+    <a
+      href="#main"
+      class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-[6px] focus:bg-brand focus:px-3 focus:py-2 focus:text-sm focus:font-semibold focus:text-brandInk focus:no-underline"
+    >
+      Skip to content
+    </a>
+
+    <header class="sticky top-0 z-20 h-14 border-b border-borderSubtle bg-ground">
+      <div class="mx-auto flex h-full max-w-[1120px] items-center justify-between gap-4 px-4 sm:px-6">
+        <a
+          href="/"
+          class="flex items-center gap-2.5 text-ink no-underline"
+          aria-label="Vite-File home"
+        >
+          <img src="/favicon.svg?v=3" alt="" width="28" height="28" class="block shrink-0" />
+          <span
+            translate="no"
+            class="font-display text-[1.25rem] font-bold tracking-[-0.025em]"
+          >
+            Vite-File
+          </span>
+        </a>
+
+        <nav aria-label="Primary" class="flex shrink-0 items-center gap-4 sm:gap-6">
+          <a
+            href="/#image-tools"
+            class="hidden whitespace-nowrap text-sm font-medium text-muted no-underline transition-colors hover:text-ink sm:inline"
+          >
+            Image tools
+          </a>
+          <a
+            href="/#pdf-tools"
+            class="hidden whitespace-nowrap text-sm font-medium text-muted no-underline transition-colors hover:text-ink sm:inline"
+          >
+            PDF tools
+          </a>
+          <a
+            href="/#markdown-tools"
+            class="hidden whitespace-nowrap text-sm font-medium text-muted no-underline transition-colors hover:text-ink sm:inline"
+          >
+            Markdown tools
+          </a>
+          <div class="shrink-0" data-theme-switch></div>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main" tabindex="-1" class="mx-auto max-w-[1120px] px-4 py-12 sm:px-6 sm:py-16">
+      <div class="max-w-[68ch] space-y-6">
+        <h1 class="font-display text-[1.75rem] font-bold leading-[1.2] tracking-[-0.02em] text-balance text-ink">
+          Page not found
+        </h1>
+        <p class="text-base leading-[1.55] text-muted">
+          No tool or document lives at this address on Vite-File. Pick a workspace below or return to the homepage to open a file locally in your browser.
+        </p>
+
+        <div class="flex flex-wrap items-center gap-3 pt-2">
+          <a
+            href="/"
+            class="inline-flex h-10 items-center rounded-[10px] bg-brand px-4 text-sm font-semibold text-brandInk no-underline transition-colors hover:bg-brandHover active:translate-y-px"
+          >
+            Go to all tools
+          </a>
+          <a
+            href="/#image-tools"
+            class="inline-flex min-h-[40px] items-center rounded-[10px] border border-borderStrong bg-surface px-3.5 text-sm font-medium text-ink no-underline transition-colors hover:bg-recessed"
+          >
+            Image tools
+          </a>
+          <a
+            href="/#pdf-tools"
+            class="inline-flex min-h-[40px] items-center rounded-[10px] border border-borderStrong bg-surface px-3.5 text-sm font-medium text-ink no-underline transition-colors hover:bg-recessed"
+          >
+            PDF tools
+          </a>
+          <a
+            href="/#markdown-tools"
+            class="inline-flex min-h-[40px] items-center rounded-[10px] border border-borderStrong bg-surface px-3.5 text-sm font-medium text-ink no-underline transition-colors hover:bg-recessed"
+          >
+            Markdown tools
+          </a>
+          <a
+            href="/help"
+            class="inline-flex min-h-[40px] items-center rounded-[10px] border border-borderStrong bg-surface px-3.5 text-sm font-medium text-ink no-underline transition-colors hover:bg-recessed"
+          >
+            Help
+          </a>
+        </div>
+      </div>
+    </main>
+
+    <footer data-site-footer class="mt-16 border-t border-borderSubtle bg-ground">
+      <div class="mx-auto flex max-w-[1120px] flex-col gap-3 px-4 py-6 text-sm text-muted sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <p class="m-0">Files are processed in your browser and never uploaded.</p>
+        <nav aria-label="Footer" class="flex flex-wrap items-center gap-x-5 gap-y-1">
+          <a href="/privacy" class="inline-flex min-h-[40px] items-center rounded-[6px] text-sm font-medium text-muted no-underline transition-colors hover:text-ink">Privacy</a>
+          <a href="/supported-formats" class="inline-flex min-h-[40px] items-center rounded-[6px] text-sm font-medium text-muted no-underline transition-colors hover:text-ink">Supported formats</a>
+          <a href="/help" class="inline-flex min-h-[40px] items-center rounded-[6px] text-sm font-medium text-muted no-underline transition-colors hover:text-ink">Help</a>
+          <a href="/help#contact" class="inline-flex min-h-[40px] items-center rounded-[6px] text-sm font-medium text-muted no-underline transition-colors hover:text-ink">Contact</a>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>

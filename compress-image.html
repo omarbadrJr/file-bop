@@ -5,11 +5,89 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#FBFBF9" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#141311" media="(prefers-color-scheme: dark)" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
     <title>Compress Image — Vite-File</title>
     <meta
       name="description"
       content="Compress JPG, PNG, and WebP images locally in your browser with adjustable quality and instant size comparison. Zero uploads."
     />
+    <link rel="canonical" href="https://vite-file.omarbadr.tech/compress-image" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Vite-File" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:url" content="https://vite-file.omarbadr.tech/compress-image" />
+    <meta property="og:title" content="Compress Image — Vite-File" />
+    <meta
+      property="og:description"
+      content="Compress JPG, PNG, and WebP images locally in your browser with adjustable quality and instant size comparison. Zero uploads."
+    />
+    <meta property="og:image" content="https://vite-file.omarbadr.tech/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Vite-File Compress Image — reduce image file size locally" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Compress Image — Vite-File" />
+    <meta
+      name="twitter:description"
+      content="Compress JPG, PNG, and WebP images locally in your browser with adjustable quality and instant size comparison. Zero uploads."
+    />
+    <meta name="twitter:image" content="https://vite-file.omarbadr.tech/og-image.png" />
+    <meta name="twitter:image:alt" content="Vite-File Compress Image — reduce image file size locally" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebApplication",
+            "name": "Compress Image — Vite-File",
+            "url": "https://vite-file.omarbadr.tech/compress-image",
+            "description": "Compress JPG, PNG, and WebP images locally in your browser with adjustable quality and instant size comparison. Zero uploads.",
+            "applicationCategory": "MultimediaApplication",
+            "operatingSystem": "Any",
+            "browserRequirements": "Requires JavaScript and HTML5 Canvas",
+            "isAccessibleForFree": true,
+            "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+            "author": { "@type": "Person", "name": "Omar Hany Badr", "url": "https://omarbadr.tech" },
+            "featureList": [
+              "Adjustable JPEG and WebP lossy encoder quality in the browser",
+              "Exact before-and-after byte readout and percentage savings",
+              "Honest disclosure if re-encoded output grows larger than the source",
+              "Automatic EXIF orientation fix and metadata stripping"
+            ],
+            "isPartOf": { "@type": "WebSite", "name": "Vite-File", "url": "https://vite-file.omarbadr.tech/" }
+          },
+          {
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+              { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://vite-file.omarbadr.tech/" },
+              { "@type": "ListItem", "position": 2, "name": "Compress Image", "item": "https://vite-file.omarbadr.tech/compress-image" }
+            ]
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "How does Compress Image shrink files without server software?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Vite-File re-encodes your image locally on an HTML5 Canvas using your browser's native JPEG or WebP encoder at your chosen quality level. If re-encoding produces a larger file than the original, Vite-File shows the exact larger size and recommends lowering quality."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Why should I choose WebP or JPEG over PNG for smaller file sizes?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "JPEG and WebP support adjustable lossy compression that trims photo file sizes dramatically, whereas PNG stays lossless. Compress Image also supports WebP when you want to keep transparency while shrinking bytes."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=3" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=3" />
     <link rel="icon" href="/favicon.ico?v=3" sizes="32x32" />
@@ -79,6 +157,42 @@
       </div>
 
       <div data-compress-app></div>
+
+      <section class="mt-14 border-t border-borderSubtle pt-10" aria-labelledby="tool-faq-heading">
+        <div class="max-w-[68ch] space-y-4">
+          <h2 id="tool-faq-heading" class="font-display text-[1.375rem] font-semibold leading-[1.25] tracking-[-0.015em] text-ink">
+            About Compress Image
+          </h2>
+          <div class="rounded-[10px] border border-borderSubtle bg-surface p-4">
+            <h3 class="font-display text-base font-semibold text-ink">
+              How does Compress Image shrink files without server software?
+            </h3>
+            <p class="mt-1.5 text-sm leading-[1.55] text-muted">
+              Vite-File re-encodes your image locally on an HTML5 Canvas using your browser's native JPEG or WebP encoder at your chosen quality level. If re-encoding produces a larger file than the original, Vite-File shows the exact larger size and recommends lowering quality.
+            </p>
+          </div>
+          <div class="rounded-[10px] border border-borderSubtle bg-surface p-4">
+            <h3 class="font-display text-base font-semibold text-ink">
+              Why should I choose WebP or JPEG over PNG for smaller file sizes?
+            </h3>
+            <p class="mt-1.5 text-sm leading-[1.55] text-muted">
+              JPEG and WebP support adjustable lossy compression that trims photo file sizes dramatically, whereas PNG stays lossless. Compress Image also supports WebP when you want to keep transparency while shrinking bytes.
+            </p>
+          </div>
+        </div>
+
+        <nav aria-label="Related tools" class="mt-8">
+          <h2 class="font-display text-base font-semibold text-ink">Related tools</h2>
+          <div class="mt-3 flex flex-wrap gap-2">
+            <a href="/resize-image" class="inline-flex min-h-[40px] items-center rounded-[10px] border border-borderSubtle bg-surface px-3.5 py-2 text-sm font-medium text-ink no-underline transition-colors hover:border-borderStrong hover:bg-recessed">Resize Image</a>
+            <a href="/convert-image" class="inline-flex min-h-[40px] items-center rounded-[10px] border border-borderSubtle bg-surface px-3.5 py-2 text-sm font-medium text-ink no-underline transition-colors hover:border-borderStrong hover:bg-recessed">Convert Image</a>
+            <a href="/crop-image" class="inline-flex min-h-[40px] items-center rounded-[10px] border border-borderSubtle bg-surface px-3.5 py-2 text-sm font-medium text-ink no-underline transition-colors hover:border-borderStrong hover:bg-recessed">Crop Image</a>
+            <a href="/images-to-pdf" class="inline-flex min-h-[40px] items-center rounded-[10px] border border-borderSubtle bg-surface px-3.5 py-2 text-sm font-medium text-ink no-underline transition-colors hover:border-borderStrong hover:bg-recessed">Images to PDF</a>
+            <a href="/supported-formats" class="inline-flex min-h-[40px] items-center rounded-[10px] border border-borderSubtle bg-surface px-3.5 py-2 text-sm font-medium text-ink no-underline transition-colors hover:border-borderStrong hover:bg-recessed">Supported formats</a>
+            <a href="/privacy" class="inline-flex min-h-[40px] items-center rounded-[10px] border border-borderSubtle bg-surface px-3.5 py-2 text-sm font-medium text-ink no-underline transition-colors hover:border-borderStrong hover:bg-recessed">Privacy policy</a>
+          </div>
+        </nav>
+      </section>
     </main>
 
     <footer data-site-footer class="mt-16 border-t border-borderSubtle bg-ground">
