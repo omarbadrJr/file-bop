@@ -25,4 +25,4 @@ export function greet(name: string): string {
 | Markdown | MD to PDF | Ready |
 | HTML | HTML to MD | Ready |
 
-Learn more at [Vite-File](https://vitefile.omarbadr.tech) or jump to [Key Features](#key-features).
+Learn more at [Vite-File](https://vite-file.omarbadr.tech) or jump to [Key Features](#key-features).

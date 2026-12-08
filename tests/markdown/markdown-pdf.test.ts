@@ -52,7 +52,7 @@ test('markdownTokensToPdfBlocks + renderPdfBlocksToPdf produces valid selectable
   });
   assert.equal(parsed.getPageCount(), result.pageCount);
   assert.equal(parsed.getCreator(), 'Vite-File');
-  assert.equal(parsed.getProducer(), 'Vite-File (vitefile.omarbadr.tech)');
+  assert.equal(parsed.getProducer(), 'Vite-File (vite-file.omarbadr.tech)');
   assert.equal(Math.round(parsed.getPage(0).getWidth()), 595);
 });
 

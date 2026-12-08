@@ -5,11 +5,89 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#FBFBF9" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#141311" media="(prefers-color-scheme: dark)" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
     <title>HTML to Markdown — Vite-File</title>
     <meta
       name="description"
       content="Safely convert untrusted HTML files or markup snippets into clean GitHub-flavored Markdown locally in your browser."
     />
+    <link rel="canonical" href="https://vite-file.omarbadr.tech/html-to-markdown" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Vite-File" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:url" content="https://vite-file.omarbadr.tech/html-to-markdown" />
+    <meta property="og:title" content="HTML to Markdown — Vite-File" />
+    <meta
+      property="og:description"
+      content="Safely convert untrusted HTML files or markup snippets into clean GitHub-flavored Markdown locally in your browser."
+    />
+    <meta property="og:image" content="https://vite-file.omarbadr.tech/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Vite-File HTML to Markdown — convert HTML to clean Markdown locally" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="HTML to Markdown — Vite-File" />
+    <meta
+      name="twitter:description"
+      content="Safely convert untrusted HTML files or markup snippets into clean GitHub-flavored Markdown locally in your browser."
+    />
+    <meta name="twitter:image" content="https://vite-file.omarbadr.tech/og-image.png" />
+    <meta name="twitter:image:alt" content="Vite-File HTML to Markdown — convert HTML to clean Markdown locally" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebApplication",
+            "name": "HTML to Markdown — Vite-File",
+            "url": "https://vite-file.omarbadr.tech/html-to-markdown",
+            "description": "Safely convert untrusted HTML files or markup snippets into clean GitHub-flavored Markdown locally in your browser.",
+            "applicationCategory": "DeveloperApplication",
+            "operatingSystem": "Any",
+            "browserRequirements": "Requires JavaScript",
+            "isAccessibleForFree": true,
+            "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+            "author": { "@type": "Person", "name": "Omar Hany Badr", "url": "https://omarbadr.tech" },
+            "featureList": [
+              "Convert .html files or pasted markup to GitHub-flavored Markdown using turndown",
+              "Pre-sanitize untrusted HTML with DOMPurify before conversion or preview",
+              "Live Split HTML input and Markdown output view",
+              "Configurable ATX/Setext heading style, bullet marker, and fenced code blocks"
+            ],
+            "isPartOf": { "@type": "WebSite", "name": "Vite-File", "url": "https://vite-file.omarbadr.tech/" }
+          },
+          {
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+              { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://vite-file.omarbadr.tech/" },
+              { "@type": "ListItem", "position": 2, "name": "HTML to Markdown", "item": "https://vite-file.omarbadr.tech/html-to-markdown" }
+            ]
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "Is it safe to paste untrusted HTML into HTML to Markdown?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. Vite-File sanitizes incoming HTML with DOMPurify first to strip script tags, iframes, forms, and inline event handlers before converting markup via turndown or rendering the HTML preview tab."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Which Markdown formatting options can I customize?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "You can switch heading styles (ATX # vs. Setext), choose bullet list markers (-, *, or +), toggle fenced or indented code blocks, and strip or keep safe HTTP/HTTPS links with live updates in Split view."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=3" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=3" />
     <link rel="icon" href="/favicon.ico?v=3" sizes="32x32" />
@@ -79,6 +157,41 @@
       </div>
 
       <div data-html-to-markdown-app></div>
+
+      <section class="mt-14 border-t border-borderSubtle pt-10" aria-labelledby="tool-faq-heading">
+        <div class="max-w-[68ch] space-y-4">
+          <h2 id="tool-faq-heading" class="font-display text-[1.375rem] font-semibold leading-[1.25] tracking-[-0.015em] text-ink">
+            About HTML to Markdown
+          </h2>
+          <div class="rounded-[10px] border border-borderSubtle bg-surface p-4">
+            <h3 class="font-display text-base font-semibold text-ink">
+              Is it safe to paste untrusted HTML into HTML to Markdown?
+            </h3>
+            <p class="mt-1.5 text-sm leading-[1.55] text-muted">
+              Yes. Vite-File sanitizes incoming HTML with DOMPurify first to strip script tags, iframes, forms, and inline event handlers before converting markup via turndown or rendering the HTML preview tab.
+            </p>
+          </div>
+          <div class="rounded-[10px] border border-borderSubtle bg-surface p-4">
+            <h3 class="font-display text-base font-semibold text-ink">
+              Which Markdown formatting options can I customize?
+            </h3>
+            <p class="mt-1.5 text-sm leading-[1.55] text-muted">
+              You can switch heading styles (ATX # vs. Setext), choose bullet list markers (-, *, or +), toggle fenced or indented code blocks, and strip or keep safe HTTP/HTTPS links with live updates in Split view.
+            </p>
+          </div>
+        </div>
+
+        <nav aria-label="Related tools" class="mt-8">
+          <h2 class="font-display text-base font-semibold text-ink">Related tools</h2>
+          <div class="mt-3 flex flex-wrap gap-2">
+            <a href="/markdown-to-html" class="inline-flex min-h-[40px] items-center rounded-[10px] border border-borderSubtle bg-surface px-3.5 py-2 text-sm font-medium text-ink no-underline transition-colors hover:border-borderStrong hover:bg-recessed">Markdown to HTML</a>
+            <a href="/markdown-editor" class="inline-flex min-h-[40px] items-center rounded-[10px] border border-borderSubtle bg-surface px-3.5 py-2 text-sm font-medium text-ink no-underline transition-colors hover:border-borderStrong hover:bg-recessed">Markdown Editor</a>
+            <a href="/markdown-to-pdf" class="inline-flex min-h-[40px] items-center rounded-[10px] border border-borderSubtle bg-surface px-3.5 py-2 text-sm font-medium text-ink no-underline transition-colors hover:border-borderStrong hover:bg-recessed">Markdown to PDF</a>
+            <a href="/supported-formats" class="inline-flex min-h-[40px] items-center rounded-[10px] border border-borderSubtle bg-surface px-3.5 py-2 text-sm font-medium text-ink no-underline transition-colors hover:border-borderStrong hover:bg-recessed">Supported formats</a>
+            <a href="/privacy" class="inline-flex min-h-[40px] items-center rounded-[10px] border border-borderSubtle bg-surface px-3.5 py-2 text-sm font-medium text-ink no-underline transition-colors hover:border-borderStrong hover:bg-recessed">Privacy policy</a>
+          </div>
+        </nav>
+      </section>
     </main>
 
     <footer data-site-footer class="mt-16 border-t border-borderSubtle bg-ground">

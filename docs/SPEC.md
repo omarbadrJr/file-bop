@@ -898,7 +898,7 @@ reasons to block the core MVP:
 
 *(Resolved: product name & brand identity locked as **Vite-File** in
 `docs/BRAND.md`; official stack locked as **Vanilla TypeScript + Vite MPA +
-UnoCSS + Cloudflare Pages** (`vitefile.omarbadr.tech`) in
+UnoCSS + Cloudflare Pages** (`vite-file.omarbadr.tech`) in
 `docs/TECH_STACK.md` and `docs/ARCHITECTURE.md`; multi-file exports use
 client-side ZIP via `fflate` in Phase 3; v1 image editing is single-file
 while multi-file input is supported where inherently required such as
